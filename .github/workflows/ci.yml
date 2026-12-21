@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/v*']
   pull_request:
   workflow_dispatch:
 
@@ -56,3 +56,104 @@ jobs:
         env:
           DASHCENTER_REVISION: ${{ github.sha }}
         run: bash scripts/verify-compose.sh
+
+  release:
+    name: Publish signed release
+    needs: verify
+    if: >-
+      github.repository == 'diabloduvi-ops/Dashcenter' &&
+      startsWith(github.ref, 'refs/heads/release/v') &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: stable-publication
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      revision: ${{ steps.publish.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a signed, versioned snapshot
+        env:
+          SIGNER: ${{ vars.DASHCENTER_RELEASE_SIGNER }}
+        run: |
+          set -euo pipefail
+          tag=${GITHUB_REF_NAME#release/}
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          test "$tag" = "v$(jq -r .version package.json)"
+          test -n "$SIGNER"
+          printf 'publisher %s\n' "$SIGNER" > "$RUNNER_TEMP/allowed_signers"
+          git -c gpg.ssh.allowedSignersFile="$RUNNER_TEMP/allowed_signers" verify-commit "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test ! -e .gitea
+          test ! -e compose.release.yml
+          test ! -e scripts/promote-production.mjs
+          test ! -e scripts/publish-github.mjs
+      - id: publish
+        name: Merge the verified PR and tag the exact public commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=${GITHUB_REF_NAME#release/}
+          repo="repos/$GITHUB_REPOSITORY"
+          branch="$GITHUB_REF_NAME"
+          test "$(gh api "$repo/git/ref/heads/$branch" --jq .object.sha)" = "$GITHUB_SHA"
+          latest=$(gh api "$repo/releases/latest" --jq .tag_name)
+          test "$(printf '%s\n' "$latest" "$tag" | sort -V | tail -1)" = "$tag"
+          main=$(gh api "$repo/commits/main" --jq .sha)
+          tree=$(git rev-parse 'HEAD^{tree}')
+          if [[ "$(gh api "$repo/git/commits/$main" --jq .tree.sha)" != "$tree" ]]; then
+            test "$latest" != "$tag"
+            git merge-base --is-ancestor "$main" HEAD
+            number=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base main --head "$branch" --json number,headRefOid,isCrossRepository --jq '.[] | select(.isCrossRepository == false) | .number')
+            if [[ -z "$number" ]]; then
+              url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+                --title "Release Dashcenter $tag" --body "Signed stable release. See CHANGELOG.md for the changes.")
+              number=${url##*/}
+            fi
+            [[ "$number" =~ ^[0-9]+$ ]]
+            merged=false
+            for attempt in {1..36}; do
+              test "$(gh api "$repo/commits/main" --jq .sha)" = "$main"
+              if result=$(gh api -X PUT "$repo/pulls/$number/merge" -f sha="$GITHUB_SHA" \
+                  -f merge_method=squash -f commit_title="Release Dashcenter $tag (#$number)" \
+                  -f commit_message="Publish the verified stable release."); then
+                main=$(jq -er 'select(.merged) | .sha' <<< "$result")
+                merged=true
+                break
+              fi
+              sleep 12
+            done
+            test "$merged" = true
+          fi
+          test "$(gh api "$repo/git/commits/$main" --jq .tree.sha)" = "$tree"
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$main"
+          if [[ "$latest" != "$tag" ]]; then
+            if git show-ref --verify --quiet "refs/tags/$tag"; then
+              test "$(git rev-parse "$tag^{commit}")" = "$main"
+            fi
+            awk -v version="[${tag#v}]" '/^## / { if (printing) exit; printing=($2==version); next } printing' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            if ! grep -q '[[:alnum:]]' "$RUNNER_TEMP/notes.md"; then
+              echo "See CHANGELOG.md for the changes in $tag." > "$RUNNER_TEMP/notes.md"
+            fi
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$main" \
+              --title "Dashcenter ${tag#v}" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          fi
+          test "$(gh api "$repo/commits/$tag" --jq .sha)" = "$main"
+          echo "revision=$main" >> "$GITHUB_OUTPUT"
+
+  images:
+    needs: release
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-images.yml
+    with:
+      revision: ${{ needs.release.outputs.revision }}
