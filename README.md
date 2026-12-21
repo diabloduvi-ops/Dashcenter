@@ -4,7 +4,7 @@
 
 # Dashcenter
 
-**Current release: v1.0.9**
+**Current release: v1.0.10**
 
 Dashcenter is a self-hosted start page and service dashboard managed from the browser. It combines links, service status, Docker metadata, native service integrations and flexible widgets in one responsive board without requiring users to maintain YAML for everyday changes.
 
@@ -39,9 +39,9 @@ Dashcenter is an independent project inspired by the clarity of Homepage. It is 
 | Portainer Stack (Web editor) | GUI-managed Docker environments | Included through the same restricted gateway |
 | Dashboard-only container | Hosts that do not need local Docker discovery | Disabled unless an external connection is added |
 | Build from source | Development and custom images | Included through the restricted metadata gateway |
-| Node.js from source | Development and contributions | Optional |
+| [Node.js with systemd](#native-installation-with-systemd) | Linux servers and LXC guests without Docker | Optional |
 
-All deployment methods use the same application and **/data** layout. Docker discovery is optional; links, widgets and native HTTP integrations continue to work without it.
+Containers keep the database and uploads under **/data**. The native example uses **/var/lib/dashcenter** for the same files. Docker discovery is optional; links, widgets and native HTTP integrations continue to work without it.
 
 ## Access and privacy
 
@@ -68,11 +68,16 @@ For source development, use Node.js 24 or newer and pnpm 11.
 
 ## Docker Compose with published images
 
-The [GHCR Compose file](compose.ghcr.yml) runs the published Dashcenter and restricted Docker metadata gateway images. Download it and create the persistent data volume before the first start:
+The [GHCR Compose file](compose.ghcr.yml) runs the published Dashcenter and restricted Docker metadata gateway images. For controlled upgrades, pin both images to the same reviewed version. The download uses **latest** by default. In **compose.yml**, replace both `:latest` tags with `:1.0.10` before starting the stack. For immutable references, use each image's own verified digest (`image@sha256:…`).
 
 ~~~bash
 curl -fsSLo compose.yml https://raw.githubusercontent.com/diabloduvi-ops/Dashcenter/main/compose.ghcr.yml
 docker volume create dashcenter_data
+~~~
+
+Set both image tags in **compose.yml** to your chosen version. Check the resolved images before starting the stack:
+
+~~~bash
 docker compose -f compose.yml config
 docker compose -f compose.yml up -d
 docker compose -f compose.yml ps
@@ -100,7 +105,7 @@ name: dashcenter
 
 services:
   dashboard:
-    image: ghcr.io/diabloduvi-ops/dashcenter:latest
+    image: ghcr.io/diabloduvi-ops/dashcenter:1.0.10
     pull_policy: always
     container_name: dashcenter
     restart: unless-stopped
@@ -132,7 +137,7 @@ services:
       start_period: 15s
 
   dockerproxy:
-    image: ghcr.io/diabloduvi-ops/dashcenter-docker-proxy:latest
+    image: ghcr.io/diabloduvi-ops/dashcenter-docker-proxy:1.0.10
     pull_policy: always
     container_name: dashcenter-docker-proxy
     restart: unless-stopped
@@ -156,7 +161,7 @@ volumes:
     name: dashcenter_data
 ~~~
 
-The same definition is kept in [compose.ghcr.yml](compose.ghcr.yml). **pull_policy: always** pulls the current image when Compose redeploys the stack. Existing installations should keep their **dashcenter_data** volume mounted at **/data**.
+This example pins both tags. **pull_policy: always** checks those exact tags on redeploy. Keep the existing **dashcenter_data** volume mounted at **/data**.
 
 Behind HTTPS, set **TRUST_PROXY** to the trusted proxy's IP address or CIDR range and **SESSION_COOKIE_SECURE=true**. Leave **TRUST_PROXY=false** on direct connections. Use **SESSION_COOKIE_SECURE=false** only on a trusted HTTP LAN or VPN.
 
@@ -195,10 +200,70 @@ docker run -d \
   -e TRUST_PROXY=false \
   -e SESSION_COOKIE_SECURE=false \
   -v dashcenter_data:/data \
-  ghcr.io/diabloduvi-ops/dashcenter:latest
+  ghcr.io/diabloduvi-ops/dashcenter:1.0.10
 ~~~
 
 Adapt the cookie and proxy settings before exposing the container through HTTPS. Docker-backed service status and discovery require a reachable Docker API connection; every other feature remains usable.
+
+## Native installation with systemd
+
+On a Linux host or LXC guest with systemd, install system-wide Node.js 24 and pnpm 11.29.1. Start from a clean source checkout for the release you reviewed. Run the build as a regular user. These commands assume a fresh installation and an empty **/opt/dashcenter**.
+
+~~~bash
+node --version
+pnpm --version
+pnpm install --frozen-lockfile
+pnpm build
+sudo useradd --system --user-group --home-dir /var/lib/dashcenter --no-create-home --shell /usr/sbin/nologin dashcenter
+sudo install -d -m 0755 /opt/dashcenter
+sudo cp -R package.json node_modules dist dist-server /opt/dashcenter/
+sudo chgrp -R dashcenter /opt/dashcenter
+sudo chmod -R g+rX /opt/dashcenter
+~~~
+
+Save the following as **/etc/systemd/system/dashcenter.service**. Adjust the executable in **ExecStart** if your system Node binary lives outside **/usr/bin**. This example assumes a local HTTPS reverse proxy forwarding to **127.0.0.1:3000**. For a proxy on another host, bind to the appropriate private address, limit access to that proxy and set **TRUST_PROXY** to its address.
+
+~~~ini
+[Unit]
+Description=Dashcenter
+After=network.target
+
+[Service]
+User=dashcenter
+Group=dashcenter
+WorkingDirectory=/opt/dashcenter
+Environment=NODE_ENV=production
+Environment=DATA_DIR=/var/lib/dashcenter
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+Environment=TRUST_PROXY=127.0.0.1
+Environment=SESSION_COOKIE_SECURE=true
+ExecStart=/usr/bin/node /opt/dashcenter/dist-server/server/index.js
+StateDirectory=dashcenter
+StateDirectoryMode=0750
+UMask=0027
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/dashcenter
+PrivateTmp=true
+NoNewPrivileges=true
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+~~~
+
+~~~bash
+sudo systemd-analyze verify /etc/systemd/system/dashcenter.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now dashcenter.service
+curl -fsS http://127.0.0.1:3000/api/healthz
+~~~
+
+Check the reported version and create the administrator through the HTTPS proxy before opening access to other users. For startup errors, run `sudo journalctl -u dashcenter.service -n 50`. The [systemd service settings](https://manpages.debian.org/trixie/systemd/systemd.exec.5.en.html) create **/var/lib/dashcenter** for the database and uploads. The service runs with read-only application files.
+
+To upgrade, build a fresh copy first. Stop the service, back up **/var/lib/dashcenter**, and replace the entire application directory with the new build and matching dependencies. Keep the data directory and service account. Start the service and check **/api/healthz** again. For rollback, restore the previous application together with its matching data backup.
 
 ## Docker metadata connections
 
@@ -227,7 +292,7 @@ Replace the example IP with the actual address of your Nginx Proxy Manager, Cadd
 
 ## Persistent data and backups
 
-Dashcenter keeps production data under **/data**:
+In containers, Dashcenter keeps production data under **/data**:
 
 - **app.db** contains configuration, users and server-side integration credentials
 - **uploads/** contains uploaded icons and backgrounds
@@ -250,14 +315,14 @@ Keep complete backups outside the Docker host and test restoration. Do not use *
 
 ## Updates
 
-For published images installed from **compose.yml**:
+For pinned images, review the changelog and back up your data first. Update the dashboard and proxy tags together, or replace both digests. For **compose.yml**, then run:
 
 ~~~bash
 docker compose -f compose.yml pull
 docker compose -f compose.yml up -d
 ~~~
 
-In Portainer, update the existing Web editor stack. The two **latest** image tags and **pull_policy: always** make a redeploy fetch the current published images. Watchtower can also monitor both containers for new **latest** images; its polling and container replacement are configured separately from Compose. If Watchtower filters by label or container name, include both **dashcenter** and **dashcenter-docker-proxy**.
+In Portainer, edit both image references in the existing stack and redeploy. Use **latest** with **pull_policy: always** or Watchtower only if you intend to follow new releases automatically.
 
 For a source-built installation:
 
@@ -316,7 +381,7 @@ Dashcenter follows semantic versioning:
 - **MINOR** for completed backward-compatible capabilities
 - **PATCH** for fixes and small compatibility or deployment corrections
 
-Every release synchronizes the application, health API, README and changelog. The [image publishing workflow](.github/workflows/publish-images.yml) gives both GHCR images a version tag such as **1.0.9** and the moving **latest** tag. Container builds accept **DASHCENTER_REVISION** and record it in the OCI **org.opencontainers.image.revision** label.
+Every release synchronizes the application, health API, README and changelog. The [image publishing workflow](.github/workflows/publish-images.yml) gives both GHCR images a version tag such as **1.0.10** and the moving **latest** tag. Container builds accept **DASHCENTER_REVISION** and record it in the OCI **org.opencontainers.image.revision** label.
 
 ## Licence and provenance
 

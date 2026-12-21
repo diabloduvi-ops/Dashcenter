@@ -4,6 +4,12 @@ All notable Dashcenter changes are recorded here. The project follows [Semantic 
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-21
+
+### Documentation
+
+- Added a native Linux installation guide with a dedicated systemd service, persistent data directory, health check and rollback steps. The deployment guide now shows how to pin both container images for controlled upgrades.
+
 ## [1.0.9] - 2026-12-21
 
 ### Changed
