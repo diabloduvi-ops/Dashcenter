@@ -29,7 +29,7 @@ The exact resolved dependency graph is recorded in `pnpm-lock.yaml`. A generated
 
 ## Companion container
 
-The optional Compose stack uses [Tecnativa Docker Socket Proxy](https://github.com/Tecnativa/docker-socket-proxy/tree/v0.4.2) `v0.4.2`, pinned by image digest and distributed under Apache-2.0. Dashcenter supplies a stricter HAProxy configuration that permits only the four Docker metadata routes the application calls. The upstream licence is included at [third_party_licenses/docker-socket-proxy-LICENSE.txt](third_party_licenses/docker-socket-proxy-LICENSE.txt).
+The optional Compose stack uses [Tecnativa Docker Socket Proxy](https://github.com/Tecnativa/docker-socket-proxy/tree/8dbf6078517214ecf8473f95edd3a9d1db7e5e38) `lts` (HAProxy 3.4.9), pinned by image digest and distributed under Apache-2.0. Dashcenter supplies a stricter HAProxy configuration that permits only the three Docker metadata routes the application calls. The upstream licence is included at [third_party_licenses/docker-socket-proxy-LICENSE.txt](third_party_licenses/docker-socket-proxy-LICENSE.txt).
 
 ## Generated project background
 

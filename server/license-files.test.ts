@@ -79,8 +79,8 @@ test("contribution, third-party, and distribution notices are present", async ()
   const declaredPackages = Number(dependencyInventory.match(/Packages: \*\*(\d+)\*\*/)?.[1]);
   const listedPackages = dependencyInventory.split("\n").filter((line) => line.startsWith("| `")).length;
   assert.equal(declaredPackages, listedPackages);
-  assert.match(dependencyInventory, /`@fastify\/rate-limit` \| `11\.2\.1` \| `MIT`/);
-  assert.match(dependencyInventory, /`react` \| `19\.2\.8` \| `MIT`/);
+  assert.match(dependencyInventory, /`@fastify\/rate-limit` \| `11\.3\.0` \| `MIT`/);
+  assert.match(dependencyInventory, /`react` \| `19\.3\.1` \| `MIT`/);
   assert.match(dockerfile, /org\.opencontainers\.image\.licenses="AGPL-3\.0-only"/);
   assert.match(dockerfile, /org\.opencontainers\.image\.revision="\$\{DASHCENTER_REVISION\}"/);
   assert.ok(dockerfile.includes("COPY LICENSE THIRD_PARTY_NOTICES.md ./"));

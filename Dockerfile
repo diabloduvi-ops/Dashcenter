@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
-FROM node:24-alpine AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@11.19.0 --activate
+RUN corepack enable && corepack prepare pnpm@11.29.1 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
@@ -14,8 +14,8 @@ COPY server ./server
 COPY public ./public
 RUN pnpm build
 
-FROM node:24-alpine AS runtime
-ARG DASHCENTER_VERSION=1.0.7
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
+ARG DASHCENTER_VERSION=1.0.8
 ARG DASHCENTER_REVISION=unknown
 
 LABEL org.opencontainers.image.source="https://github.com/diabloduvi-ops/Dashcenter" \
@@ -36,7 +36,7 @@ ENV NODE_ENV=production \
     PORT=3000 \
     DATA_DIR=/data
 
-RUN corepack enable && corepack prepare pnpm@11.19.0 --activate
+RUN corepack enable && corepack prepare pnpm@11.29.1 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
 COPY docs/ASSET_PROVENANCE.md docs/DEPENDENCY_LICENSES.md docs/SOURCE_PROVENANCE.md ./docs/
