@@ -19,6 +19,10 @@ Dashcenter resolves icon names through a server-side proxy restricted to pinned 
 
 Service and product names, logos and marks belong to their respective owners. Their display identifies a user-configured link or integration and does not imply endorsement of Dashcenter.
 
+## Epic Games integration
+
+The optional Epic Games free games plugin queries the [public promotions feed](https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions) for the selected country. Expanded cards load images directly from Epic's content delivery network. The browser sends the image request to that network without a referrer. Game art and trademarks belong to their respective owners. Dashcenter does not bundle these images or claim affiliation with Epic Games.
+
 ## Steam integration
 
 The optional Steam wishlist plugin retrieves public wishlist and store information from Steam-operated endpoints. Game artwork remains hosted by Steam and is not bundled with Dashcenter. Steam, the Steam logo and individual game names and artwork are trademarks or copyrighted materials of Valve Corporation and their respective owners. Their display identifies user-selected public store content and does not imply Valve endorsement or affiliation.

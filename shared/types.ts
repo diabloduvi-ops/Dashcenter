@@ -5,8 +5,21 @@ export type ServiceStatusSource = "http" | "docker" | "uptime-kuma";
 export type ServiceGroupDirection = "horizontal" | "vertical";
 export type GroupVisibility = "everyone" | "signed-in" | "hidden";
 
-export type ServicePluginType = "beszel" | "portainer" | "proxmox" | "uptime-kuma" | "jellyfin" | "plex" | "mikrotik" | "radarr" | "sonarr" | "lidarr" | "prowlarr" | "bazarr" | "qbittorrent" | "nginx-proxy-manager" | "steam-wishlist";
+export type ServicePluginType = "beszel" | "portainer" | "proxmox" | "uptime-kuma" | "jellyfin" | "plex" | "mikrotik" | "radarr" | "sonarr" | "lidarr" | "prowlarr" | "bazarr" | "qbittorrent" | "nginx-proxy-manager" | "steam-wishlist" | "epic-games";
 export type ServicePluginPresentation = "summary" | "expanded";
+
+export interface EpicGamesOffer {
+  title: string;
+  storeUrl: string;
+  imageUrl?: string;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface EpicGamesPayload {
+  current: EpicGamesOffer[];
+  upcoming: EpicGamesOffer[];
+}
 
 export interface DashboardServicePlugin {
   type: ServicePluginType;

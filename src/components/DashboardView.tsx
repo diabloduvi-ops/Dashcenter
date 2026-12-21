@@ -74,11 +74,12 @@ import {
   reconcileDashboardGrid,
 } from "../../shared/dashboard-grid";
 import { summarizeServiceAvailability } from "../../shared/service-availability";
-import type { DashboardData, DashboardGridItem, DashboardGroup, DashboardService, DashboardWidget, ServiceGroupDirection } from "../../shared/types";
+import type { DashboardData, DashboardGridItem, DashboardGroup, DashboardService, DashboardWidget, EpicGamesPayload, ServiceGroupDirection } from "../../shared/types";
 import { DASHCENTER_RELEASE } from "../../shared/version";
 import { dashboardWidgetPlacement, orderDashboardWidgets } from "../../shared/widgets";
 import { DashcenterMark } from "./DashcenterMark";
 import { ServiceIcon } from "./ServiceIcon";
+import { EpicGamesPanel } from "./EpicGamesPanel";
 
 interface DashboardViewProps {
   data: DashboardData;
@@ -210,6 +211,7 @@ function ServiceRow({ service, openInNewTab }: { service: DashboardService; open
       {service.plugin?.enabled && service.plugin.type === "bazarr" ? <BazarrServicePlugin service={service} /> : null}
       {service.plugin?.enabled && service.plugin.type === "qbittorrent" ? <QBittorrentServicePlugin service={service} /> : null}
       {service.plugin?.enabled && service.plugin.type === "nginx-proxy-manager" ? <NginxProxyManagerServicePlugin service={service} /> : null}
+      {service.plugin?.enabled && service.plugin.type === "epic-games" ? <EpicGamesServicePlugin key={service.id} service={service} /> : null}
       {service.plugin?.enabled && service.plugin.type === "steam-wishlist" ? <SteamWishlistServicePlugin service={service} /> : null}
     </article>
   );
@@ -1547,6 +1549,12 @@ function NginxProxyManagerServicePlugin({ service }: { service: DashboardService
     {metrics.length ? <div className="service-plugin-panel__metrics">{metrics.map(([label, value]) => <span key={label}><small>{label}</small><strong>{value}</strong></span>)}</div> : <span className="service-plugin-panel__state"><ShieldCheck size={14} />{summary}</span>}
     {details ? <small className="service-plugin-panel__network">{details}</small> : null}
   </div>;
+}
+
+function EpicGamesServicePlugin({ service }: { service: DashboardService }) {
+  const configKey = JSON.stringify(service.plugin?.config ?? {});
+  const { payload, failed } = useServicePluginPayload<EpicGamesPayload>(service.id, configKey, "epic-games");
+  return <EpicGamesPanel payload={payload} failed={failed} compact={service.plugin?.presentation === "summary"} />;
 }
 
 type SteamWishlistPayload = {

@@ -42,6 +42,7 @@ import { fetchPlexArtwork, fetchPlexPlugin, testPlexConnection } from "./plex.js
 import { fetchProxmoxPlugin, testProxmoxConnection } from "./proxmox.js";
 import { fetchProwlarrPlugin, testProwlarrConnection } from "./prowlarr.js";
 import { fetchQBittorrentPlugin, testQBittorrentConnection } from "./qbittorrent.js";
+import { epicGamesConfigSchema, fetchEpicGamesPlugin } from "./epic-games.js";
 import { fetchSteamWishlistPlugin, normalizeSteamId, testSteamWishlistConnection } from "./steam-wishlist.js";
 import { fetchSystemResources, selectSystemResourceDockerConnection } from "./system-resources.js";
 import { fetchUptimeKumaPlugin, testUptimeKumaConnection } from "./uptime-kuma.js";
@@ -854,6 +855,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     const service = findService(database, id);
     if (!service) return reply.code(404).send({ error: "Service not found" });
     if (!service.plugin) return reply.code(409).send({ error: "Service plugin is not configured" });
+    if (service.plugin.type === "epic-games") {
+      return reply.code(409).send({ error: "Epic Games does not use credentials" });
+    }
     const previous = getServiceCredentials(database, id, service.plugin.type);
     if (service.plugin.type === "steam-wishlist") {
       const body = steamWishlistCredentialsSchema.parse(request.body);
@@ -958,10 +962,19 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       z.object({ type: z.literal("bazarr"), config: arrConfigSchema, credentials: arrCredentialsSchema }),
       z.object({ type: z.literal("qbittorrent"), config: arrConfigSchema, credentials: qbittorrentCredentialsSchema }),
       z.object({ type: z.literal("nginx-proxy-manager"), config: arrConfigSchema, credentials: nginxProxyManagerCredentialsSchema }),
+      z.strictObject({ type: z.literal("epic-games"), config: epicGamesConfigSchema }),
       z.object({ type: z.literal("steam-wishlist"), config: steamWishlistConfigSchema, credentials: steamWishlistCredentialsSchema }),
     ]).parse(request.body);
     if (!service.plugin || service.plugin.type !== body.type) {
       return reply.code(409).send({ error: "Save the selected plugin before testing it" });
+    }
+    if (body.type === "epic-games") {
+      try {
+        const { current, upcoming } = await fetchEpicGamesPlugin(body.config);
+        return { current: current.length, upcoming: upcoming.length };
+      } catch {
+        return reply.code(502).send({ error: "Could not load Epic Games promotions. Try again later." });
+      }
     }
     const requestedUrl = "url" in body.config ? body.config.url : undefined;
     const storedForTest = requestedUrl === undefined || requestedUrl === service.plugin.config.url
@@ -1087,6 +1100,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         const credentials = getServiceCredentials(database, id, "nginx-proxy-manager");
         if (!credentials?.username || !credentials.password) return reply.code(409).send({ error: "Nginx Proxy Manager credentials are not configured" });
         return await fetchNginxProxyManagerPlugin(arrConfigSchema.parse(service.plugin.config), { identity: credentials.username, password: credentials.password });
+      }
+      if (service.plugin.type === "epic-games") {
+        return await fetchEpicGamesPlugin(service.plugin.config);
       }
       if (service.plugin.type === "steam-wishlist") {
         const credentials = getServiceCredentials(database, id, "steam-wishlist");
