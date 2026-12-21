@@ -4,6 +4,14 @@ All notable Dashcenter changes are recorded here. The project follows [Semantic 
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-17
+
+### Changed
+
+- Updated dashboard and server dependencies, including React, Fastify plugins, Lucide icons and the Homepage YAML importer and exporter.
+- Updated the build to Vite 8, TypeScript 7 and pnpm 11.29.1 on Node 24. Refreshed the dependency licence inventory.
+- Pinned the Docker metadata proxy to an LTS image with HAProxy 3.4.9. Added isolated checks for read-only access, uploads and dashboard persistence across restarts.
+
 ## [1.0.7] - 2026-11-24
 
 ### Security

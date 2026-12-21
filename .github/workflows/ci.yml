@@ -20,19 +20,19 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 11.19.0
+          version: 11.29.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: '24.24.0'
           cache: pnpm
 
       - name: Install dependencies from lockfile
@@ -52,13 +52,7 @@ jobs:
           docker compose config --quiet
           docker compose -f compose.ghcr.yml config --quiet
 
-      - name: Validate Docker metadata gateway configuration
-        run: >-
-          docker run --rm
-          -e SOCKET_PATH=/var/run/docker.sock
-          -v "$PWD/docker/docker-proxy.haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg.template:ro"
-          ghcr.io/tecnativa/docker-socket-proxy:v0.4.2@sha256:1f3a6f303320723d199d2316a3e82b2e2685d86c275d5e3deeaf182573b47476
-          haproxy -c -f /tmp/haproxy.cfg
-
-      - name: Build production containers
-        run: DASHCENTER_REVISION="${{ github.sha }}" docker compose build
+      - name: Build both images and test persistence and read-only Docker access
+        env:
+          DASHCENTER_REVISION: ${{ github.sha }}
+        run: bash scripts/verify-compose.sh

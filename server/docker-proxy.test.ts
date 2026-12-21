@@ -19,7 +19,7 @@ test("bundled Docker gateway exposes only the metadata routes Dashcenter uses", 
   assert.match(compose, /dockerfile: docker\/Dockerfile\.proxy/);
   assert.doesNotMatch(compose, /docker-proxy\.haproxy\.cfg:\/usr\/local\/etc\/haproxy\/haproxy\.cfg\.template/);
   assert.doesNotMatch(compose, /CONTAINERS:\s*1/);
-  assert.match(proxyDockerfile, /FROM ghcr\.io\/tecnativa\/docker-socket-proxy:v0\.4\.2@sha256:[a-f0-9]{64}/);
+  assert.match(proxyDockerfile, /FROM ghcr\.io\/tecnativa\/docker-socket-proxy:lts@sha256:[a-f0-9]{64}/);
   assert.match(proxyDockerfile, /COPY docker\/docker-proxy\.haproxy\.cfg \/usr\/local\/etc\/haproxy\/haproxy\.cfg\.template/);
 });
 

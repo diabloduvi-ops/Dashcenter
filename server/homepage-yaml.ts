@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { dump, load, JSON_SCHEMA } from "js-yaml";
+import { dump, load, JSON_SCHEMA, CORE_SCHEMA } from "js-yaml";
 import type { DashboardGroup, DashboardService, ImportPreview } from "../shared/types.js";
 
 const KNOWN_SERVICE_FIELDS = new Set(["icon", "href", "description", "server", "container"]);
@@ -357,10 +357,10 @@ export function exportHomepageYaml(groups: DashboardGroup[]): string {
 
   return dump(document, {
     noRefs: true,
-    noCompatMode: true,
+    schema: CORE_SCHEMA,
     lineWidth: 120,
     sortKeys: false,
-    quotingType: '"',
+    quoteStyle: "double",
   });
 }
 
@@ -377,9 +377,9 @@ export function exportHomepageSettingsYaml(groups: DashboardGroup[]): string {
 
   return dump({ layout }, {
     noRefs: true,
-    noCompatMode: true,
+    schema: CORE_SCHEMA,
     lineWidth: 120,
     sortKeys: false,
-    quotingType: '"',
+    quoteStyle: "double",
   });
 }
