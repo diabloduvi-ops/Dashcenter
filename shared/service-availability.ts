@@ -9,6 +9,7 @@ export interface ServiceAvailabilitySummary {
   total: number;
   healthy: number;
   unhealthy: number;
+  warning: number;
   checking: number;
   unknown: number;
   issues: ServiceAvailabilityIssue[];
@@ -16,8 +17,9 @@ export interface ServiceAvailabilitySummary {
 
 const ISSUE_PRIORITY: Record<Exclude<ServiceStatus, "healthy">, number> = {
   unhealthy: 0,
-  checking: 1,
-  unknown: 2,
+  warning: 1,
+  checking: 2,
+  unknown: 3,
 };
 
 export function summarizeServiceAvailability(groups: DashboardGroup[]): ServiceAvailabilitySummary {
@@ -33,6 +35,7 @@ export function summarizeServiceAvailability(groups: DashboardGroup[]): ServiceA
     total: monitored.length,
     healthy: 0,
     unhealthy: 0,
+    warning: 0,
     checking: 0,
     unknown: 0,
     issues: [],

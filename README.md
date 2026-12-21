@@ -4,7 +4,7 @@
 
 # Dashcenter
 
-**Current release: v1.1.0**
+**Current release: v1.2.0**
 
 Dashcenter is a self-hosted start page and service dashboard managed from the browser. It combines links, service status, Docker metadata, native service integrations and flexible widgets in one responsive board without requiring users to maintain YAML for everyday changes.
 
@@ -30,6 +30,16 @@ Dashcenter is an independent project inspired by the clarity of Homepage. It is 
 - Homepage-compatible service import and export
 - SQLite persistence, automatic revisions and JSON backup/restore
 - Server-side credential storage, first-run choice of an empty or generic demo board, and optional sign-in for dashboard viewing
+
+## Service monitoring
+
+Open **Settings → Services**, select a service, then open **Status** and enable **Show status indicator**. Choose the source, save and use **Refresh checks** to run all saved checks. Automatic checks run from the Dashcenter server about every 30 seconds.
+
+- **TCP port** checks whether one host accepts a connection on a port from 1 to 65535. Enter a hostname, IPv4 address or bare IPv6 address and a separate port. A connection confirms reachability only. The dashboard link stays independent.
+- **ICMP ping** sends one echo request to the selected host. Firewalls may block replies. The image includes iputils and runs without additional capabilities. For native Linux, install the distribution's ping utility and check that the service account can run it. Linux [ping group permissions](https://docs.kernel.org/networking/ip-sysctl.html) must allow the service group. A missing utility or insufficient permissions can show **Unknown**. See the [ping manual](https://man7.org/linux/man-pages/man8/ping.8.html).
+- **Direct HTTP request** supports optional TLS expiry warnings for HTTPS links. The default warning period is 14 days, adjustable from 1 to 365. Dashcenter checks the certificate of the original URL using normal trust and hostname verification. A reachable service remains online during its warning period. An expired or untrusted certificate fails the HTTPS check. The warning appears on the dashboard and in service availability details.
+
+TCP and ping targets, warning thresholds and diagnostic messages are private to administrators. Published cards can show the status and certificate expiry date. Configuration backups include the private targets. Existing HTTP, Docker and Uptime Kuma checks keep their settings.
 
 ## Epic Games free games
 
@@ -74,7 +84,7 @@ For source development, use Node.js 24 or newer and pnpm 11.
 
 ## Docker Compose with published images
 
-The [GHCR Compose file](compose.ghcr.yml) runs the published Dashcenter and restricted Docker metadata gateway images. For controlled upgrades, pin both images to the same reviewed version. The download uses **latest** by default. In **compose.yml**, replace both `:latest` tags with `:1.1.0` before starting the stack. For immutable references, use each image's own verified digest (`image@sha256:…`).
+The [GHCR Compose file](compose.ghcr.yml) runs the published Dashcenter and restricted Docker metadata gateway images. For controlled upgrades, pin both images to the same reviewed version. The download uses **latest** by default. In **compose.yml**, replace both `:latest` tags with `:1.2.0` before starting the stack. For immutable references, use each image's own verified digest (`image@sha256:…`).
 
 ~~~bash
 curl -fsSLo compose.yml https://raw.githubusercontent.com/diabloduvi-ops/Dashcenter/main/compose.ghcr.yml
@@ -111,7 +121,7 @@ name: dashcenter
 
 services:
   dashboard:
-    image: ghcr.io/diabloduvi-ops/dashcenter:1.1.0
+    image: ghcr.io/diabloduvi-ops/dashcenter:1.2.0
     pull_policy: always
     container_name: dashcenter
     restart: unless-stopped
@@ -143,7 +153,7 @@ services:
       start_period: 15s
 
   dockerproxy:
-    image: ghcr.io/diabloduvi-ops/dashcenter-docker-proxy:1.1.0
+    image: ghcr.io/diabloduvi-ops/dashcenter-docker-proxy:1.2.0
     pull_policy: always
     container_name: dashcenter-docker-proxy
     restart: unless-stopped
@@ -206,7 +216,7 @@ docker run -d \
   -e TRUST_PROXY=false \
   -e SESSION_COOKIE_SECURE=false \
   -v dashcenter_data:/data \
-  ghcr.io/diabloduvi-ops/dashcenter:1.1.0
+  ghcr.io/diabloduvi-ops/dashcenter:1.2.0
 ~~~
 
 Adapt the cookie and proxy settings before exposing the container through HTTPS. Docker-backed service status and discovery require a reachable Docker API connection; every other feature remains usable.
@@ -387,7 +397,7 @@ Dashcenter follows semantic versioning:
 - **MINOR** for completed backward-compatible capabilities
 - **PATCH** for fixes and small compatibility or deployment corrections
 
-Every release synchronizes the application, health API, README and changelog. The [image publishing workflow](.github/workflows/publish-images.yml) gives both GHCR images a version tag such as **1.1.0** and the moving **latest** tag. Container builds accept **DASHCENTER_REVISION** and record it in the OCI **org.opencontainers.image.revision** label.
+Every release synchronizes the application, health API, README and changelog. The [image publishing workflow](.github/workflows/publish-images.yml) gives both GHCR images a version tag such as **1.2.0** and the moving **latest** tag. Container builds accept **DASHCENTER_REVISION** and record it in the OCI **org.opencontainers.image.revision** label.
 
 ## Licence and provenance
 

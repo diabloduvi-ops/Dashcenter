@@ -82,6 +82,15 @@ assert.match((await request(script)).headers.get('content-type'), /javascript/);
 if (setup) {
   await request('/api/auth/setup', { ...login, displayName: 'Fixture', starter: 'empty' });
   await request('/api/groups', { name: 'Persistent fixture', icon: 'mdi-docker' });
+  const groupId = (await (await request('/api/dashboard')).json()).groups[0].id;
+  for (const [statusSource, statusConfig] of [
+    ['tcp', { host: '127.0.0.1', port: 3000 }], ['ping', { host: '127.0.0.1' }]
+  ]) {
+    await request('/api/services', {
+      id: statusSource, groupId, name: statusSource, href: 'https://example.org',
+      statusCheck: true, statusSource, statusConfig
+    });
+  }
   const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
   const form = new FormData();
   form.set('file', new Blob([image], { type: 'image/png' }), 'fixture.png');
@@ -93,6 +102,14 @@ if (setup) {
 } else {
   await request('/api/auth/login', login);
 }
+const checks = await (await request('/api/health/refresh', {})).json();
+for (const id of ['tcp', 'ping']) {
+  const update = checks.updates.find(result => result.id === id);
+  assert.equal(update?.status, 'healthy', id + ' fixture: ' + update?.message);
+}
+const anonymous = await (await fetch(local + '/api/dashboard')).json();
+assert.ok(anonymous.groups[0].services.every(service => !('statusConfig' in service) && !('statusMessage' in service)));
+console.log('Verified TCP, ICMP and public redaction at ' + process.argv[2]);
 const saved = await (await request('/api/dashboard')).json();
 assert.ok(saved.groups.some(g => g.name === 'Persistent fixture' && g.icon === 'mdi-docker'));
 for (const [method, path, status] of [

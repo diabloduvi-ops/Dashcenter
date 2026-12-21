@@ -13,6 +13,7 @@ import type {
   RevisionSummary,
   ServiceStatus,
 } from "../shared/types.js";
+import { checkIdentity } from "../shared/status-check.js";
 import { reconcileDashboardGrid } from "../shared/dashboard-grid.js";
 import {
   createSeedDashboard,
@@ -67,6 +68,8 @@ const SCHEMA = `
     visible INTEGER NOT NULL DEFAULT 1,
     status_check INTEGER NOT NULL DEFAULT 0,
     status_source TEXT NOT NULL DEFAULT 'http',
+    status_config TEXT,
+    tls_expires_at TEXT,
     status TEXT NOT NULL DEFAULT 'unknown',
     status_message TEXT,
     plugin_config TEXT,
@@ -163,7 +166,7 @@ function validatedSettings(value: unknown): DashboardSettings {
 }
 
 function validStatus(value: unknown): ServiceStatus {
-  return value === "healthy" || value === "unhealthy" || value === "checking" ? value : "unknown";
+  return value === "healthy" || value === "warning" || value === "unhealthy" || value === "checking" ? value : "unknown";
 }
 
 function urlOrigin(value: unknown): string {
@@ -273,6 +276,12 @@ function migrateSchema(database: AppDatabase): void {
     database.exec("ALTER TABLE dashboard_services ADD COLUMN status_source TEXT NOT NULL DEFAULT 'http'");
     database.exec("UPDATE dashboard_services SET status_source = 'docker' WHERE docker_server <> '' OR container <> ''");
   }
+  if (!serviceColumns.some((column) => column.name === "status_config")) {
+    database.exec("ALTER TABLE dashboard_services ADD COLUMN status_config TEXT");
+  }
+  if (!serviceColumns.some((column) => column.name === "tls_expires_at")) {
+    database.exec("ALTER TABLE dashboard_services ADD COLUMN tls_expires_at TEXT");
+  }
   if (!serviceColumns.some((column) => column.name === "plugin_config")) {
     database.exec("ALTER TABLE dashboard_services ADD COLUMN plugin_config TEXT");
   }
@@ -381,8 +390,8 @@ function insertGroups(database: AppDatabase, groups: DashboardGroup[]): void {
   const insertService = database.prepare(`
     INSERT INTO dashboard_services (
       id, group_id, name, href, description, icon, docker_server, container,
-      position, visible, status_check, status_source, status, status_message, plugin_config, legacy_config
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      position, visible, status_check, status_source, status_config, status, status_message, tls_expires_at, plugin_config, legacy_config
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   for (const group of groups) {
@@ -412,8 +421,10 @@ function insertGroups(database: AppDatabase, groups: DashboardGroup[]): void {
         item.visible ? 1 : 0,
         item.statusCheck ? 1 : 0,
         item.statusSource ?? (item.dockerServer || item.container ? "docker" : "http"),
+        item.statusConfig ? stringify(item.statusConfig) : null,
         item.status,
         item.statusMessage ?? null,
+        item.tlsExpiresAt ?? null,
         item.plugin ? stringify(item.plugin) : null,
         item.legacyConfig ? stringify(item.legacyConfig) : null,
       );
@@ -586,6 +597,8 @@ type ServiceRow = {
   visible: number;
   status_check: number;
   status_source: string;
+  status_config: string | null;
+  tls_expires_at: string | null;
   status: string;
   status_message: string | null;
   plugin_config: string | null;
@@ -603,7 +616,7 @@ export function readDashboard(database: AppDatabase): DashboardData {
   const serviceRows = database
     .prepare(`
       SELECT id, group_id, name, href, description, icon, docker_server, container,
-             position, visible, status_check, status_source, status, status_message, plugin_config, legacy_config
+             position, visible, status_check, status_source, status_config, status, status_message, tls_expires_at, plugin_config, legacy_config
       FROM dashboard_services ORDER BY group_id, position, rowid
     `)
     .all() as ServiceRow[];
@@ -622,7 +635,10 @@ export function readDashboard(database: AppDatabase): DashboardData {
       position: row.position,
       visible: Boolean(row.visible),
       statusCheck: Boolean(row.status_check),
-      statusSource: row.status_source === "docker" || row.status_source === "uptime-kuma" ? row.status_source : "http",
+      statusSource: row.status_source === "docker" || row.status_source === "uptime-kuma"
+        || row.status_source === "tcp" || row.status_source === "ping" ? row.status_source : "http",
+      ...(row.status_config ? { statusConfig: parseJson<DashboardService["statusConfig"]>(row.status_config, undefined) } : {}),
+      ...(row.tls_expires_at ? { tlsExpiresAt: row.tls_expires_at } : {}),
       status: validStatus(row.status),
       ...(row.status_message ? { statusMessage: row.status_message } : {}),
       ...(row.plugin_config
@@ -736,11 +752,28 @@ export function mutateDashboard(
 ): DashboardData {
   database.exec("BEGIN IMMEDIATE");
   try {
-    const previousDestinations = credentialDestinations(readDashboard(database));
+    const previous = readDashboard(database);
+    const previousDestinations = credentialDestinations(previous);
     mutation(database);
     synchronizeDashboardGridRows(database);
     setRevision(database, currentRevision(database) + 1);
     const dashboard = readDashboard(database);
+    // A settings save must not restore an old check result or carry it to a new target.
+    const before = new Map(previous.groups.flatMap((group) => group.services).map((item) => [item.id, item]));
+    const saveStatus = database.prepare("UPDATE dashboard_services SET status = ?, status_message = ?, tls_expires_at = ? WHERE id = ?");
+    for (const service of dashboard.groups.flatMap((group) => group.services)) {
+      const old = before.get(service.id);
+      if (!old?.statusCheck && !service.statusCheck) continue;
+      const same = old && checkIdentity(old) === checkIdentity(service) ? old : undefined;
+      const status = same?.status ?? "unknown";
+      if (service.status === status && service.statusMessage === same?.statusMessage && service.tlsExpiresAt === same?.tlsExpiresAt) continue;
+      service.status = status;
+      if (same?.statusMessage) service.statusMessage = same.statusMessage;
+      else delete service.statusMessage;
+      if (same?.tlsExpiresAt) service.tlsExpiresAt = same.tlsExpiresAt;
+      else delete service.tlsExpiresAt;
+      saveStatus.run(status, service.statusMessage ?? null, service.tlsExpiresAt ?? null, service.id);
+    }
     const nextDestinations = credentialDestinations(dashboard);
     for (const [id, destination] of previousDestinations.services) {
       if (nextDestinations.services.get(id) !== destination) deleteServiceCredentials(database, id);
@@ -871,15 +904,18 @@ export function deleteWidgetCredentials(database: AppDatabase, widgetId: string)
 
 export function updateServiceStatuses(
   database: AppDatabase,
-  updates: Array<{ id: string; status: ServiceStatus; message?: string }>,
-): void {
+  updates: Array<{ id: string; status: ServiceStatus; message?: string; tlsExpiresAt?: string }>,
+  expectedRevision?: number,
+): boolean {
+  if (expectedRevision !== undefined && currentRevision(database) !== expectedRevision) return false;
   database.exec("BEGIN IMMEDIATE");
   try {
     const statement = database.prepare(
-      "UPDATE dashboard_services SET status = ?, status_message = ? WHERE id = ?",
+      "UPDATE dashboard_services SET status = ?, status_message = ?, tls_expires_at = ? WHERE id = ? AND status_check = 1",
     );
-    for (const update of updates) statement.run(update.status, update.message ?? null, update.id);
+    for (const update of updates) statement.run(update.status, update.message ?? null, update.tlsExpiresAt ?? null, update.id);
     database.exec("COMMIT");
+    return true;
   } catch (error) {
     database.exec("ROLLBACK");
     throw error;

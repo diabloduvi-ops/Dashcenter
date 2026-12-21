@@ -765,8 +765,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         .prepare(`
           INSERT INTO dashboard_services (
             id, group_id, name, href, description, icon, docker_server, container,
-            position, visible, status_check, status_source, status, status_message, plugin_config, legacy_config
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            position, visible, status_check, status_source, status_config, status, status_message, tls_expires_at, plugin_config, legacy_config
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `)
         .run(
           service.id,
@@ -781,8 +781,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
           service.visible ? 1 : 0,
           service.statusCheck ? 1 : 0,
           service.statusSource,
+          service.statusConfig ? JSON.stringify(service.statusConfig) : null,
           service.status,
           service.statusMessage ?? null,
+          service.tlsExpiresAt ?? null,
           service.plugin ? JSON.stringify(service.plugin) : null,
           service.legacyConfig ? JSON.stringify(service.legacyConfig) : null,
         );
@@ -794,14 +796,17 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     const existing = findService(database, id);
     if (!existing) return undefined;
     const body = z.record(z.string(), z.unknown()).parse(request.body);
-    const service = serviceSchema.parse({ ...existing, ...body, id });
+    const changesSource = body.statusSource !== undefined && body.statusSource !== existing.statusSource;
+    const service = serviceSchema.parse({
+      ...existing, ...(changesSource ? { statusConfig: undefined } : {}), ...body, id,
+    });
     if (!findGroup(database, service.groupId)) throw new HomepageYamlError("The selected group does not exist.");
     return mutateDashboard(database, `Service “${service.name}” updated`, (transaction) => {
       transaction
         .prepare(`
           UPDATE dashboard_services SET
             group_id = ?, name = ?, href = ?, description = ?, icon = ?, docker_server = ?, container = ?,
-            position = ?, visible = ?, status_check = ?, status_source = ?, status = ?, status_message = ?, plugin_config = ?, legacy_config = ?
+            position = ?, visible = ?, status_check = ?, status_source = ?, status_config = ?, status = ?, status_message = ?, tls_expires_at = ?, plugin_config = ?, legacy_config = ?
           WHERE id = ?
         `)
         .run(
@@ -816,8 +821,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
           service.visible ? 1 : 0,
           service.statusCheck ? 1 : 0,
           service.statusSource,
+          service.statusConfig ? JSON.stringify(service.statusConfig) : null,
           service.status,
           service.statusMessage ?? null,
+          service.tlsExpiresAt ?? null,
           service.plugin ? JSON.stringify(service.plugin) : null,
           service.legacyConfig ? JSON.stringify(service.legacyConfig) : null,
           id,

@@ -1371,6 +1371,7 @@
   color: var(--admin-danger);
 }
 
+.admin-service-row__status--warning,
 .admin-service-row__status--checking {
   color: var(--admin-warning);
 }
@@ -1753,6 +1754,8 @@
 .admin-status-dot--unhealthy {
   background: var(--admin-danger);
 }
+
+.admin-status-dot--warning { background: var(--admin-warning); }
 
 .admin-status-dot--checking {
   background: #e7c85c;
@@ -2719,6 +2722,7 @@
 
 .admin-inspector__status--healthy { color: var(--admin-success); }
 .admin-inspector__status--unhealthy { color: var(--admin-danger); }
+.admin-inspector__status--warning,
 .admin-inspector__status--checking { color: var(--admin-warning); }
 
 .admin-service-editor-tabs {

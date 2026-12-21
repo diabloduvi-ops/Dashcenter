@@ -1,2 +1,2 @@
-export const DASHCENTER_VERSION = "1.1.0";
+export const DASHCENTER_VERSION = "1.2.0";
 export const DASHCENTER_RELEASE = `v${DASHCENTER_VERSION}`;

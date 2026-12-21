@@ -67,7 +67,7 @@ export function publishedDashboard(dashboard: DashboardData): DashboardData {
       ...group,
       services: group.services
         .filter((service) => service.visible)
-        .map(({ legacyConfig: _legacyConfig, statusMessage: _statusMessage, ...service }) => ({
+        .map(({ legacyConfig: _legacyConfig, statusMessage: _statusMessage, statusConfig: _statusConfig, ...service }) => ({
           ...service,
           // The public Docker status card only needs a truthy source marker.
           dockerServer: service.dockerServer ? "configured" : "",

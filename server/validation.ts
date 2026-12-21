@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { checkSettingsError } from "../shared/status-check.js";
 import { epicGamesConfigSchema } from "./epic-games.js";
 import type { DashboardData } from "../shared/types.js";
 import {
@@ -15,8 +16,8 @@ const label = z.string().trim().min(1).max(120);
 const shortText = z.string().trim().max(500);
 const iconReference = z.string().trim().max(512);
 const url = z.string().trim().max(2048).refine(isHttpUrl, "Must be a valid http:// or https:// URL");
-const status = z.enum(["healthy", "unhealthy", "checking", "unknown"]);
-const statusSource = z.enum(["http", "docker", "uptime-kuma"]);
+const status = z.enum(["healthy", "warning", "unhealthy", "checking", "unknown"]);
+const statusSource = z.enum(["http", "docker", "uptime-kuma", "tcp", "ping"]);
 
 export const servicePluginSchema = z.object({
   type: z.enum(["beszel", "portainer", "proxmox", "uptime-kuma", "jellyfin", "plex", "mikrotik", "radarr", "sonarr", "lidarr", "prowlarr", "bazarr", "qbittorrent", "nginx-proxy-manager", "steam-wishlist", "epic-games"]),
@@ -41,6 +42,12 @@ export const serviceSchema = z.object({
   visible: z.boolean().default(true),
   statusCheck: z.boolean().default(false),
   statusSource: statusSource.optional(),
+  statusConfig: z.strictObject({
+    host: z.string().trim().min(1).max(253).optional(),
+    port: z.number().int().min(1).max(65535).optional(),
+    tlsWarningDays: z.number().int().min(1).max(365).optional(),
+  }).nullish().transform((value) => value ?? undefined),
+  tlsExpiresAt: z.iso.datetime().optional(),
   status: status.default("unknown"),
   statusMessage: z.string().max(500).optional(),
   plugin: servicePluginSchema.optional(),
@@ -49,6 +56,8 @@ export const serviceSchema = z.object({
   ...service,
   statusSource: service.statusSource ?? (service.dockerServer || service.container ? "docker" as const : "http" as const),
 })).superRefine((service, context) => {
+  const invalid = checkSettingsError(service);
+  if (invalid) context.addIssue({ code: "custom", path: ["statusConfig"], message: invalid });
   if (service.statusSource !== "uptime-kuma") return;
   const monitorId = service.plugin?.config.monitorId;
   if (service.plugin?.type !== "uptime-kuma" || typeof monitorId !== "string" || !monitorId.trim()) {

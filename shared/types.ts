@@ -1,7 +1,7 @@
 import type { DashboardAppearance } from "./appearance.js";
 
-export type ServiceStatus = "healthy" | "unhealthy" | "checking" | "unknown";
-export type ServiceStatusSource = "http" | "docker" | "uptime-kuma";
+export type ServiceStatus = "healthy" | "warning" | "unhealthy" | "checking" | "unknown";
+export type ServiceStatusSource = "http" | "docker" | "uptime-kuma" | "tcp" | "ping";
 export type ServiceGroupDirection = "horizontal" | "vertical";
 export type GroupVisibility = "everyone" | "signed-in" | "hidden";
 
@@ -42,6 +42,8 @@ export interface DashboardService {
   statusCheck: boolean;
   /** Missing on legacy backups; inferred from the saved Docker mapping when loaded. */
   statusSource?: ServiceStatusSource;
+  statusConfig?: { host?: string; port?: number; tlsWarningDays?: number };
+  tlsExpiresAt?: string;
   status: ServiceStatus;
   statusMessage?: string;
   plugin?: DashboardServicePlugin;

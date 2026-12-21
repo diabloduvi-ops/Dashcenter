@@ -168,7 +168,7 @@ export function AdminEditor({ data, auth, onDataChange, onRefresh, onExit }: Adm
               onOpenWidgets={() => setTab("widgets")}
             />
           ) : null}
-          {tab === "services" ? <ServicesTab data={data} onCommit={commitWithoutResult} /> : null}
+          {tab === "services" ? <ServicesTab data={data} onCommit={commitWithoutResult} onRefresh={onRefresh} /> : null}
           {tab === "widgets" ? <WidgetsTab data={data} onCommit={commitWithoutResult} /> : null}
           {tab === "appearance" ? <AppearanceTab data={data} onCommit={commit} /> : null}
           {tab === "connections" ? <ConnectionsTab data={data} onDataChange={onDataChange} onRefresh={onRefresh} notify={notify} /> : null}

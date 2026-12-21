@@ -43,6 +43,8 @@ import {
   Trash2,
   Tv,
 } from "lucide-react";
+import { checkIdentity, checkSettingsError } from "../../../shared/status-check";
+import { changeSource, NetworkStatusFields } from "./NetworkStatusFields";
 import { normalizeIconReference } from "../../../shared/icons";
 import { createClientId } from "../../../shared/id";
 import { orderDashboardGroups } from "../../../shared/layout";
@@ -58,6 +60,7 @@ type CommitDashboard = (next: DashboardData, successMessage?: string) => Promise
 interface ServicesTabProps {
   data: DashboardData;
   onCommit: CommitDashboard;
+  onRefresh: () => Promise<void>;
 }
 
 interface SortableItemProps {
@@ -115,12 +118,13 @@ type MobileServicesView = "groups" | "services" | "inspector";
 function serviceStatusLabel(service: DashboardService) {
   if (!service.statusCheck) return "No check";
   if (service.status === "healthy") return "Online";
+  if (service.status === "warning") return "TLS due";
   if (service.status === "unhealthy") return "Down";
   if (service.status === "checking") return "Checking";
   return "Unknown";
 }
 
-export function ServicesTab({ data, onCommit }: ServicesTabProps) {
+export function ServicesTab({ data, onCommit, onRefresh }: ServicesTabProps) {
   const sortedGroups = useMemo(() => orderDashboardGroups(data.groups), [data.groups]);
   const [selectedGroupId, setSelectedGroupId] = useState(sortedGroups[0]?.id ?? "");
   const [selectedServiceId, setSelectedServiceId] = useState("");
@@ -184,6 +188,8 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
   const hasMissingDockerConnection = Boolean(serviceForm?.dockerServer && !selectedDockerConnection);
   const statusSource: ServiceStatusSource = serviceForm?.statusSource
     ?? (serviceForm?.dockerServer || serviceForm?.container ? "docker" : "http");
+  const displayedStatus = serviceForm && selectedService && checkIdentity(serviceForm) === checkIdentity(selectedService)
+    ? selectedService : serviceForm ? { ...serviceForm, status: "unknown" as const } : undefined;
   const hasUptimeKumaMonitor = serviceForm?.plugin?.type === "uptime-kuma"
     && typeof serviceForm.plugin.config.monitorId === "string"
     && Boolean(serviceForm.plugin.config.monitorId.trim());
@@ -684,6 +690,10 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
   async function saveService(event: FormEvent) {
     event.preventDefault();
     if (!selectedGroup || !serviceForm || !serviceForm.name.trim() || !serviceForm.href.trim()) return;
+    if (serviceForm.statusCheck && checkSettingsError({ ...serviceForm, statusSource })) {
+      setServiceSection("status");
+      return;
+    }
     if (serviceForm.plugin?.type === "epic-games" && !/^[A-Z]{2}$/.test(String(serviceForm.plugin.config.countryCode ?? "SK").toUpperCase())) {
       setServiceSection("plugin");
       setPluginState("error");
@@ -703,6 +713,8 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
       container: serviceForm.container.trim(),
       position: movedToAnotherGroup ? targetGroup.services.length : serviceForm.position,
       statusSource,
+      ...(!serviceForm.statusCheck && checkSettingsError({ ...serviceForm, statusSource })
+        ? { statusSource: "http" as const, statusConfig: undefined } : {}),
     };
     const groups = data.groups.map((group) => {
       const withoutEditedService = group.services.filter((service) => service.id !== cleanService.id);
@@ -942,9 +954,9 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
                 <h2>{serviceForm.name || "Untitled service"}</h2>
                 <span>{serviceForm.href || "Add a service URL"}</span>
               </span>
-              <span className={`admin-inspector__status admin-inspector__status--${serviceForm.statusCheck ? serviceForm.status : "disabled"}`}>
-                <i className={`admin-status-dot admin-status-dot--${serviceForm.statusCheck ? serviceForm.status : "disabled"}`} aria-hidden="true" />
-                {serviceStatusLabel(serviceForm)}
+              <span className={`admin-inspector__status admin-inspector__status--${displayedStatus?.statusCheck ? displayedStatus.status : "disabled"}`}>
+                <i className={`admin-status-dot admin-status-dot--${displayedStatus?.statusCheck ? displayedStatus.status : "disabled"}`} aria-hidden="true" />
+                {serviceStatusLabel(displayedStatus ?? serviceForm)}
               </span>
             </header>
             <nav className="admin-service-editor-tabs" aria-label="Service settings">
@@ -981,8 +993,10 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
                 <ToggleRow title="Show status indicator" description="Display a live status dot for this service." checked={serviceForm.statusCheck} onChange={(statusCheck) => setServiceForm({ ...serviceForm, statusCheck })} />
                 {serviceForm.statusCheck ? (
                   <>
-                    <SelectField label="Status source" value={statusSource} onChange={(value) => setServiceForm({ ...serviceForm, statusSource: value as ServiceStatusSource })}>
+                    <SelectField label="Status source" value={statusSource} onChange={(value) => setServiceForm(changeSource(serviceForm, value as ServiceStatusSource))}>
                       <option value="http">Direct HTTP request</option>
+                      <option value="tcp">TCP port</option>
+                      <option value="ping">ICMP ping</option>
                       <option value="docker">Docker container</option>
                       {serviceForm.plugin?.type === "uptime-kuma" ? (
                         <option value="uptime-kuma" disabled={!hasUptimeKumaMonitor}>Uptime Kuma monitor{hasUptimeKumaMonitor ? "" : " (select one monitor first)"}</option>
@@ -1010,6 +1024,8 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
                     {statusSource === "uptime-kuma" ? (
                       <Notice kind="neutral">The status dot follows the monitor selected in this service's Uptime Kuma plugin and reuses its server-side API key.</Notice>
                     ) : null}
+                    <NetworkStatusFields key={serviceForm.id + statusSource} draft={serviceForm} saved={creatingService ? undefined : selectedService}
+                      onChange={setServiceForm} onRefresh={onRefresh} busy={busy} />
                   </>
                 ) : null}
               </div>

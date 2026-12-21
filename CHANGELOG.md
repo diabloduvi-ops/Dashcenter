@@ -4,6 +4,12 @@ All notable Dashcenter changes are recorded here. The project follows [Semantic 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-21
+
+### Added
+
+- Extended service monitoring with TCP port and ICMP ping checks and optional HTTPS certificate expiry warnings. Renewal warnings keep reachable services in the online count. Monitoring targets remain private to administrators.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
