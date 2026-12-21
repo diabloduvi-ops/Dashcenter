@@ -54,12 +54,12 @@ Packages: **88**
 | `inherits` | `2.0.4` | `ISC` | https://github.com/isaacs/inherits#readme |
 | `ip-address` | `10.7.7` | `MIT` | https://github.com/beaugunderson/ip-address#readme |
 | `ipaddr.js` | `2.5.0` | `MIT` | https://github.com/whitequark/ipaddr.js#readme |
-| `js-yaml` | `5.6.0` | `MIT` | https://github.com/nodeca/js-yaml#readme |
+| `js-yaml` | `5.6.1` | `MIT` | https://github.com/nodeca/js-yaml#readme |
 | `json-schema-ref-resolver` | `3.0.1` | `MIT` | https://github.com/fastify/json-schema-ref-resolver#readme |
 | `json-schema-traverse` | `1.0.0` | `MIT` | https://github.com/epoberezkin/json-schema-traverse#readme |
 | `light-my-request` | `6.8.4` | `BSD-3-Clause` | https://github.com/fastify/light-my-request#readme |
 | `lru-cache` | `11.6.0` | `BlueOak-1.0.0` | https://github.com/isaacs/node-lru-cache#readme |
-| `lucide-react` | `1.93.0` | `ISC` | https://lucide.dev |
+| `lucide-react` | `1.94.0` | `ISC` | https://lucide.dev |
 | `mime` | `3.0.0` | `MIT` | https://github.com/broofa/mime#readme |
 | `minimatch` | `11.0.13` | `BlueOak-1.0.0` | https://github.com/isaacs/minimatch#readme |
 | `minipass` | `7.1.3` | `BlueOak-1.0.0` | https://github.com/isaacs/minipass#readme |

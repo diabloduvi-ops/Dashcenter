@@ -4,6 +4,12 @@ All notable Dashcenter changes are recorded here. The project follows [Semantic 
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-21
+
+### Changed
+
+- Updated js-yaml to 5.6.1 for Homepage imports and exports, Lucide React to 1.94.0 for dashboard icons, and TypeScript to 7.1.2. The build continues to use pnpm 11.29.1.
+
 ## [1.0.8] - 2026-12-17
 
 ### Changed
