@@ -58,6 +58,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ApiListItem } from "../../shared/custom-api";
 import { createClockFormatter, normalizeClockFormat } from "../../shared/clock";
 import { appearanceCssVariables } from "../../shared/appearance";
 import type { MediaActivity, MediaActivitySession } from "../../shared/media-activity";
@@ -540,7 +541,7 @@ function formatWidgetValue(value: unknown): string {
 }
 
 function CustomApiWidget({ widget }: { widget: DashboardWidget }) {
-  const [payload, setPayload] = useState<{ label?: string; value?: unknown; updatedAt?: string } | null>(null);
+  const [payload, setPayload] = useState<{ label?: string; value?: unknown; items?: ApiListItem[]; updatedAt?: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const endpoint = String(widget.config.url ?? widget.config.endpoint ?? "");
   const valuePath = String(widget.config.path ?? widget.config.valuePath ?? "");
@@ -555,7 +556,26 @@ function CustomApiWidget({ widget }: { widget: DashboardWidget }) {
       .then((next) => { if (active) setPayload(next); })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [widget.id, endpoint, valuePath, configuredLabel]);
+  }, [widget.id, endpoint, valuePath, configuredLabel, widget.config.mode]);
+
+  if (payload?.items) {
+    return (
+      <section className="custom-widget custom-widget--list glass-panel" aria-label={payload.label || configuredLabel}>
+        <strong>{payload.label || configuredLabel}</strong>
+        {payload.items.length === 0 ? <small>No items</small> : (
+          <ul>
+            {payload.items.map((row, index) => (
+              <li key={index} data-status={row.status}>
+                <span>{row.label}</span>
+                <b>{String(row.value)}</b>
+                <small>{row.status}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  }
 
   return (
     <div className="custom-widget glass-panel">
@@ -2458,7 +2478,7 @@ export function DashboardView({
       widget.type === "docker" ||
       widget.type === "calendar-agenda" ||
       widget.type === "feed-reader" ||
-      ((widget.type === "custom-api" || widget.type === "beszel") && widget.config.url)
+      ((widget.type === "custom-api" || widget.type === "beszel") && (widget.config.url || widget.config.endpoint))
     )
   ));
   const dashboardLayout = useMemo(

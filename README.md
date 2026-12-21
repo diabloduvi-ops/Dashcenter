@@ -4,7 +4,7 @@
 
 # Dashcenter
 
-**Current release: v1.2.0**
+**Current release: v1.3.0**
 
 Dashcenter is a self-hosted start page and service dashboard managed from the browser. It combines links, service status, Docker metadata, native service integrations and flexible widgets in one responsive board without requiring users to maintain YAML for everyday changes.
 
@@ -30,6 +30,14 @@ Dashcenter is an independent project inspired by the clarity of Homepage. It is 
 - Homepage-compatible service import and export
 - SQLite persistence, automatic revisions and JSON backup/restore
 - Server-side credential storage, first-run choice of an empty or generic demo board, and optional sign-in for dashboard viewing
+
+## Custom API widgets
+
+In **Settings → Widgets**, add **Custom API**. Enter the endpoint, select **Single value** or **Status list**, and save the widget. Use a dotted path such as `data.items` or leave the path empty for a root array. A list accepts up to 100 rows like `{"label":"Backups","value":"5 min ago","status":"ok"}`. Values may be text, numbers or booleans. States are `ok`, `warning` and `error`.
+
+Use **Add header** and **Save headers** for up to 12 request headers (8 KB total). For example, enter `Authorization` and `Bearer YOUR_TOKEN`, or `X-API-Key` and the key. Use HTTPS and a read-only token. Blank stored values remain unchanged. Remove a row and save headers to clear it. Changing the endpoint clears all stored headers.
+
+Only administrators manage headers. Values stay in the server credential table, separate from revisions and configuration exports. Protect the database and volume backups. Dashboard viewers can see the selected API output. Use a specific path and avoid sensitive responses. Redirects are rejected. Private targets still require an exact host in `allowPrivateHosts`.
 
 ## Service monitoring
 
@@ -84,7 +92,7 @@ For source development, use Node.js 24 or newer and pnpm 11.
 
 ## Docker Compose with published images
 
-The [GHCR Compose file](compose.ghcr.yml) runs the published Dashcenter and restricted Docker metadata gateway images. For controlled upgrades, pin both images to the same reviewed version. The download uses **latest** by default. In **compose.yml**, replace both `:latest` tags with `:1.2.0` before starting the stack. For immutable references, use each image's own verified digest (`image@sha256:…`).
+The [GHCR Compose file](compose.ghcr.yml) runs the published Dashcenter and restricted Docker metadata gateway images. For controlled upgrades, pin both images to the same reviewed version. The download uses **latest** by default. In **compose.yml**, replace both `:latest` tags with `:1.3.0` before starting the stack. For immutable references, use each image's own verified digest (`image@sha256:…`).
 
 ~~~bash
 curl -fsSLo compose.yml https://raw.githubusercontent.com/diabloduvi-ops/Dashcenter/main/compose.ghcr.yml
@@ -121,7 +129,7 @@ name: dashcenter
 
 services:
   dashboard:
-    image: ghcr.io/diabloduvi-ops/dashcenter:1.2.0
+    image: ghcr.io/diabloduvi-ops/dashcenter:1.3.0
     pull_policy: always
     container_name: dashcenter
     restart: unless-stopped
@@ -153,7 +161,7 @@ services:
       start_period: 15s
 
   dockerproxy:
-    image: ghcr.io/diabloduvi-ops/dashcenter-docker-proxy:1.2.0
+    image: ghcr.io/diabloduvi-ops/dashcenter-docker-proxy:1.3.0
     pull_policy: always
     container_name: dashcenter-docker-proxy
     restart: unless-stopped
@@ -216,7 +224,7 @@ docker run -d \
   -e TRUST_PROXY=false \
   -e SESSION_COOKIE_SECURE=false \
   -v dashcenter_data:/data \
-  ghcr.io/diabloduvi-ops/dashcenter:1.2.0
+  ghcr.io/diabloduvi-ops/dashcenter:1.3.0
 ~~~
 
 Adapt the cookie and proxy settings before exposing the container through HTTPS. Docker-backed service status and discovery require a reachable Docker API connection; every other feature remains usable.
@@ -397,7 +405,7 @@ Dashcenter follows semantic versioning:
 - **MINOR** for completed backward-compatible capabilities
 - **PATCH** for fixes and small compatibility or deployment corrections
 
-Every release synchronizes the application, health API, README and changelog. The [image publishing workflow](.github/workflows/publish-images.yml) gives both GHCR images a version tag such as **1.2.0** and the moving **latest** tag. Container builds accept **DASHCENTER_REVISION** and record it in the OCI **org.opencontainers.image.revision** label.
+Every release synchronizes the application, health API, README and changelog. The [image publishing workflow](.github/workflows/publish-images.yml) gives both GHCR images a version tag such as **1.3.0** and the moving **latest** tag. Container builds accept **DASHCENTER_REVISION** and record it in the OCI **org.opencontainers.image.revision** label.
 
 ## Licence and provenance
 

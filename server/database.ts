@@ -23,6 +23,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_WIDGETS,
 } from "./seed.js";
+import { apiEndpoint } from "../shared/custom-api.js";
 import { migrateLegacyWidgets } from "../shared/widgets.js";
 import { settingsSchema } from "./validation.js";
 
@@ -739,7 +740,7 @@ function credentialDestinations(dashboard: DashboardData): { services: Map<strin
   }
   const widgets = new Map<string, string>();
   for (const widget of dashboard.widgets) {
-    widgets.set(widget.id, `${widget.type}\0${widget.type === "beszel" ? String(widget.config.url ?? "") : ""}`);
+    widgets.set(widget.id, `${widget.type}\0${widget.type === "custom-api" ? apiEndpoint(widget.config) : widget.type === "beszel" ? String(widget.config.url ?? "") : ""}`);
   }
   return { services, widgets };
 }

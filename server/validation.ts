@@ -191,7 +191,10 @@ export const widgetSchema = z.object({
   enabled: z.boolean().default(true),
   position: z.number().int().min(0).max(100_000).default(0),
   config: z.record(z.string().max(200), z.unknown()).default({}),
-});
+}).refine(({ type, config }) => type !== "custom-api" || (
+  !Object.keys(config).some((key) => /^(?:headers|requestHeaders|credentials|token|apiKey|authorization|password)$/i.test(key))
+  && (config.mode === undefined || config.mode === "single" || config.mode === "list")
+), "Use the widget credentials endpoint for request headers and select a valid API display mode.");
 
 export const dashboardGridItemSchema = z.object({
   id,

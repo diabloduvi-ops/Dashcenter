@@ -34,6 +34,8 @@ import {
   type DashboardWidgetType,
 } from "../../../shared/widgets";
 import { api } from "../../lib/api";
+import { apiEndpoint } from "../../../shared/custom-api";
+import { ApiHeaders } from "./ApiHeaders";
 import { Button, EmptyState, Field, IconButton, Notice, Panel, SelectField, Switch, ToggleRow } from "./ui";
 
 interface WidgetsTabProps {
@@ -52,7 +54,7 @@ const widgetMeta: Record<DashboardWidgetType, { title: string; description: stri
   "media-activity": { title: "Now playing", description: "Detailed Jellyfin and Plex sessions with progress, client and optional artwork.", icon: Clapperboard },
   "network-traffic": { title: "Network traffic", description: "Live download, upload and bounded history from a configured MikroTik interface.", icon: Network },
   docker: { title: "Docker status", description: "A live summary of monitored Docker services.", icon: Container },
-  "custom-api": { title: "Custom API", description: "Display a value from a JSON endpoint.", icon: Webhook },
+  "custom-api": { title: "Custom API", description: "Display a value or a status list from a JSON endpoint.", icon: Webhook },
   "calendar-agenda": { title: "Calendar agenda", description: "Upcoming events from a private iCalendar feed.", icon: CalendarDays },
   "feed-reader": { title: "RSS & releases", description: "News or software releases from an RSS or Atom feed.", icon: Rss },
   beszel: { title: "Beszel", description: "Live systems and resource metrics from Beszel.", icon: Activity },
@@ -650,8 +652,16 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
               {selected.type === "custom-api" ? (
                 <>
                   <Field label="Label" value={String(configDraft.label ?? "")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder="Builds" />
-                  <Field label="JSON endpoint" type="url" value={String(configDraft.url ?? "")} onChange={(event) => setConfigDraft({ ...configDraft, url: event.target.value })} placeholder="https://…" />
-                  <Field label="Value path" value={String(configDraft.path ?? "")} onChange={(event) => setConfigDraft({ ...configDraft, path: event.target.value })} placeholder="data.value" hint="Use dot notation; leave empty to display the full response." />
+                  <Field label="JSON endpoint" type="url" value={apiEndpoint(configDraft)} onChange={(event) => setConfigDraft({ ...configDraft, url: event.target.value })} placeholder="https://…" />
+                  <SelectField label="Output" value={String(configDraft.mode ?? "single")} onChange={(mode) => setConfigDraft({ ...configDraft, mode })}>
+                    <option value="single">Single value</option>
+                    <option value="list">Status list</option>
+                  </SelectField>
+                  <Field label="Value path" value={String(configDraft.valuePath ?? configDraft.path ?? "")}
+                    onChange={(event) => setConfigDraft({ ...configDraft, [typeof configDraft.valuePath === "string" ? "valuePath" : "path"]: event.target.value })}
+                    placeholder={configDraft.mode === "list" ? "data.items" : "data.value"}
+                    hint={configDraft.mode === "list" ? "Select an array with label, value and status (ok, warning or error). Leave blank for a root array." : "Use dot notation or leave empty to display the full response."} />
+                  <ApiHeaders key={JSON.stringify([selected.id, apiEndpoint(selected.config)])} id={selected.id} endpoint={apiEndpoint(selected.config)} changed={apiEndpoint(configDraft) !== apiEndpoint(selected.config)} />
                 </>
               ) : null}
               {selected.type === "calendar-agenda" ? (

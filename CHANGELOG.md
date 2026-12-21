@@ -4,6 +4,12 @@ All notable Dashcenter changes are recorded here. The project follows [Semantic 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
+### Added
+
+- Custom API widgets can send server-side request headers and display a list of labelled values with individual health states.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added
