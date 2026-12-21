@@ -4,6 +4,8 @@ import type {
   DashboardWidget,
   DockerConnection,
 } from "../shared/types.js";
+import { addStarterBoard, type BoardId } from "../shared/quick-start.js";
+import type { DashboardData } from "../shared/types.js";
 import { reconcileDashboardGrid } from "../shared/dashboard-grid.js";
 import { appearancePreset, withDashboardAppearance } from "../shared/appearance.js";
 
@@ -255,7 +257,8 @@ export function createSeedDashboard() {
 }
 
 /** Selected during administrator setup; never applied to an existing dashboard. */
-export function createStarterDashboard(starter: "empty" | "demo") {
+export function createStarterDashboard(starter: "empty" | "demo" | BoardId): DashboardData {
+  if (starter !== "empty" && starter !== "demo") return addStarterBoard(createStarterDashboard("empty"), starter);
   const groups = starter === "demo" ? [
     group("demo-links", "Example links", 0, [
       service("example-app", "Example app", "https://example.com/", "Replace this sample with your app", ""),

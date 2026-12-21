@@ -1,4 +1,5 @@
 import { useTranslation } from "../../i18n/context";
+import { BOARD_IDS, STARTER_BOARDS, type BoardId } from "../../../shared/quick-start";
 import { FormEvent, useState } from "react";
 import { Eye, EyeOff, KeyRound, LockKeyhole, ShieldCheck } from "lucide-react";
 import type { AuthState } from "../../../shared/types";
@@ -19,7 +20,7 @@ export function AuthGate({ auth, onRefresh }: AuthGateProps) {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [starter, setStarter] = useState<"empty" | "demo">("empty");
+  const [starter, setStarter] = useState<"empty" | "demo" | BoardId>("empty");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -76,6 +77,17 @@ export function AuthGate({ auth, onRefresh }: AuthGateProps) {
               <legend>{t("Starting dashboard")}</legend>
               <label><input type="radio" name="starter" value="empty" checked={starter === "empty"} onChange={() => setStarter("empty")} /> {t("Empty board")} <small>{t("Add your own services and widgets.")}</small></label>
               <label><input type="radio" name="starter" value="demo" checked={starter === "demo"} onChange={() => setStarter("demo")} /> {t("Demo board")} <small>{t("Try generic example links.")}</small></label>
+              <label>
+                <span>{t("Starter boards")}</span>
+                <select className="ui-input ui-select" aria-label={t("Starter boards")} value={starter === "empty" || starter === "demo" ? "" : starter}
+                  onChange={(event) => setStarter((event.target.value || "empty") as BoardId | "empty")}>
+                  <option value="">{t("Choose a template")}</option>
+                  {BOARD_IDS.map((id) => <option key={id} value={id}>{t(STARTER_BOARDS[id].title)}</option>)}
+                </select>
+              </label>
+              {starter !== "empty" && starter !== "demo" ? (
+                <small>{STARTER_BOARDS[starter].groups.map(([name]) => t(name)).join(" · ")}. {t("Includes public news feeds. You can edit or remove every item.")}</small>
+              ) : null}
             </fieldset>
           ) : null}
           <Field

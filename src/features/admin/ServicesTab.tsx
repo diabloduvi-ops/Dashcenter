@@ -1,3 +1,4 @@
+import { SERVICE_CATALOG, serviceDefaults, type ServiceTemplate } from "../../../shared/quick-start";
 import { useTranslation } from "../../i18n/context";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -970,6 +971,22 @@ export function ServicesTab({ data, onCommit, onRefresh }: ServicesTabProps) {
 
             {serviceSection === "general" ? (
               <div className="admin-service-section">
+                {creatingService ? (
+                  <SelectField label={t("Service catalog")} value={Object.entries(SERVICE_CATALOG).find(([, entry]) => entry.href === serviceForm.href)?.[0] ?? ""}
+                    onChange={(key) => {
+                      if (!key || !Object.hasOwn(SERVICE_CATALOG, key)) {
+                        setServiceForm({ ...serviceForm, name: "", href: "", description: "", icon: "", plugin: undefined });
+                        return;
+                      }
+                      setServiceForm({ ...serviceForm, ...serviceDefaults(key as ServiceTemplate, t) });
+                    }}>
+                    <option value="">{t("Custom service")}</option>
+                    {Object.entries(SERVICE_CATALOG).map(([key, item]) => <option key={key} value={key}>{item.name}</option>)}
+                  </SelectField>
+                ) : null}
+                {creatingService && serviceForm.href.includes(".home.arpa") ? (
+                  <Notice kind="warning">{t("Replace this example address with your own host.")}</Notice>
+                ) : null}
                 <div className="admin-form-grid">
                   <Field label={t("Name")} value={serviceForm.name} onChange={(event) => setServiceForm({ ...serviceForm, name: event.target.value })} required />
                   <SelectField label={t("Group")} value={serviceForm.groupId} onChange={(groupId) => setServiceForm({ ...serviceForm, groupId })}>

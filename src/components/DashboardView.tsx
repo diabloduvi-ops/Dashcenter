@@ -94,6 +94,7 @@ interface DashboardViewProps {
   previewMode?: DashboardPreviewMode;
   editor?: {
     active: true;
+    baseline?: DashboardData;
     saving: boolean;
     dirty: boolean;
     canUndo: boolean;
@@ -2387,6 +2388,11 @@ export function DashboardView({
   const t = useTranslation();
   const { settings } = data;
   const editing = Boolean(editor?.active);
+  const baseline = editor?.baseline;
+  const persisted = useMemo(() => baseline ? {
+    widgets: new Set(baseline.widgets.map((item) => item.id)),
+    groups: new Set(baseline.groups.map((item) => item.id)),
+  } : undefined, [baseline]);
   const workspace = mode === "workspace";
   const appearancePreview = mode === "appearance";
   const workspacePreviewOnly = workspace && previewMode !== "desktop";
@@ -2668,9 +2674,15 @@ export function DashboardView({
     group?: DashboardGroup;
     widget?: DashboardWidget;
   }) => {
+    // A draft starter has no server-side widget IDs or plugin endpoints until it is saved.
+    const previewGroup = group && persisted && !persisted.groups.has(group.id)
+      ? { ...group, services: group.services.map((service) => service.plugin
+          ? { ...service, plugin: undefined, description: t("Save to load provider data") }
+          : service) }
+      : group;
     const content = (
       <>
-        {group ? <GroupBlock group={group} openInNewTab={settings.openInNewTab} /> : null}
+        {previewGroup ? <GroupBlock group={previewGroup} openInNewTab={settings.openInNewTab} /> : null}
         {widget?.type === "server-health" ? <ServerHealthWidget widget={widget} /> : null}
         {widget?.type === "service-health" ? <ServiceHealthWidget groups={data.groups} openInNewTab={settings.openInNewTab} /> : null}
         {widget?.type === "media-activity" ? <MediaActivityWidget widget={widget} groups={data.groups} /> : null}
@@ -2679,7 +2691,14 @@ export function DashboardView({
         {widget?.type === "beszel" ? <BeszelWidget widget={widget} /> : null}
         {widget?.type === "custom-api" ? <CustomApiWidget widget={widget} /> : null}
         {widget?.type === "calendar-agenda" ? <CalendarAgendaWidget widget={widget} locale={settings.language} /> : null}
-        {widget?.type === "feed-reader" ? <FeedReaderWidget widget={widget} locale={settings.language} /> : null}
+        {widget?.type === "feed-reader" ? (
+          persisted && !persisted.widgets.has(widget.id) ? (
+            <section className="custom-widget glass-panel" data-widget-type="feed-reader">
+              <span className="custom-widget-icon"><Rss size={18} /></span>
+              <span><strong>{dashboardWidgetName(widget, t)}</strong><small>{t("Save to load provider data")}</small></span>
+            </section>
+          ) : <FeedReaderWidget widget={widget} locale={settings.language} />
+        ) : null}
       </>
     );
     if (!editing || !editor) {
@@ -2897,7 +2916,7 @@ export function DashboardView({
                           ))}
                         </div>
                       </fieldset>
-                      <fieldset className="dashboard-workspace-control">
+                      <fieldset className="dashboard-workspace-control" data-advanced>
                         <legend>{t("Minimum height")}</legend>
                         <div role="radiogroup" aria-label={t("Selected module minimum height")}>
                           {[AUTO_GRID_ROW_SPAN, 1, 2, 3].map((height) => (
@@ -2906,7 +2925,7 @@ export function DashboardView({
                         </div>
                       </fieldset>
                     </div>
-                    <fieldset className="dashboard-workspace-control">
+                    <fieldset className="dashboard-workspace-control" data-advanced>
                       <legend>{t("Start column")}</legend>
                       <div role="radiogroup" aria-label={t("Selected module start column")}>
                         {[AUTO_GRID_COLUMN_START, ...Array.from({ length: Math.max(1, boardColumnCount - selectedWidth + 1) }, (_, index) => index + 1)].map((start) => (

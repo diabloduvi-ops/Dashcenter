@@ -11,9 +11,12 @@ import {
   X,
 } from "lucide-react";
 import type { DashboardData } from "../../../shared/types";
+import { StarterBoards } from "./StarterBoards";
 import { DashboardView, type DashboardPreviewMode } from "../../components/DashboardView";
 
 interface DashboardTabProps {
+  simple: boolean;
+  onSimpleChange: (enabled: boolean) => void;
   data: DashboardData;
   onCommit: (next: DashboardData, message?: string) => Promise<boolean>;
   onClose: () => void;
@@ -30,6 +33,8 @@ function dashboardChanged(left: DashboardData, right: DashboardData): boolean {
 }
 
 export function DashboardTab({
+  simple,
+  onSimpleChange,
   data,
   onCommit,
   onClose,
@@ -159,6 +164,13 @@ export function DashboardTab({
         <div className="admin-dashboard-editor__canvas-bar">
           <button type="button" onClick={undo} disabled={!past.length || saving} aria-label={t("Undo dashboard change")}><Undo2 size={16} /></button>
           <button type="button" onClick={redo} disabled={!future.length || saving} aria-label={t("Redo dashboard change")}><Redo2 size={16} /></button>
+          <StarterBoards data={draft} onChange={(next) => {
+            if (next.groups.length === draft.groups.length && next.widgets.length === draft.widgets.length) {
+              setError(t("All items from this template are already present."));
+              return;
+            }
+            changeDraft(next);
+          }} disabled={saving} />
           <label className="admin-dashboard-editor__name-field">
             <span>{t("Dashboard name")}</span>
             <input
@@ -184,6 +196,10 @@ export function DashboardTab({
               <option value="de" lang="de">Deutsch</option>
             </select>
           </label>
+          <label className="admin-dashboard-editor__privacy" title={t("Hide advanced colors, minimum height and start column in this browser.")}>
+            <input type="checkbox" checked={simple} onChange={(event) => onSimpleChange(event.target.checked)} />
+            {t("Simple mode")}
+          </label>
           <label className="admin-dashboard-editor__privacy">
             <input type="checkbox" checked={draft.settings.requireSignIn} onChange={(event) => changeDraft({ ...draft, settings: { ...draft.settings, requireSignIn: event.target.checked } })} />
             {t("Require sign-in to view")}
@@ -205,6 +221,7 @@ export function DashboardTab({
           onRefresh={async () => undefined}
           editor={{
             active: true,
+            baseline,
             saving,
             dirty,
             canUndo: past.length > 0,

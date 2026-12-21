@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { BOARD_IDS } from "../shared/quick-start.js";
+import { presetSource } from "../shared/feed-presets.js";
 import { checkSettingsError } from "../shared/status-check.js";
 import { epicGamesConfigSchema } from "./epic-games.js";
 import type { DashboardData } from "../shared/types.js";
@@ -194,7 +196,9 @@ export const widgetSchema = z.object({
 }).refine(({ type, config }) => type !== "custom-api" || (
   !Object.keys(config).some((key) => /^(?:headers|requestHeaders|credentials|token|apiKey|authorization|password)$/i.test(key))
   && (config.mode === undefined || config.mode === "single" || config.mode === "list")
-), "Use the widget credentials endpoint for request headers and select a valid API display mode.");
+), "Use the widget credentials endpoint for request headers and select a valid API display mode.")
+  .refine(({ type, config }) => type !== "feed-reader" || config.feedPreset === undefined || Boolean(presetSource(config)),
+    "Choose a feed source and enter a valid GitHub owner/repository.");
 
 export const dashboardGridItemSchema = z.object({
   id,
@@ -239,7 +243,7 @@ export const authSetupSchema = z.object({
   username: z.string().trim().min(3).max(64).regex(/^[\p{L}\p{N}._-]+$/u, "Use letters, numbers, dots, dashes, or underscores"),
   displayName: z.string().trim().max(100).optional().default(""),
   password: z.string().min(8).max(512),
-  starter: z.enum(["empty", "demo"]).optional(),
+  starter: z.enum(["empty", "demo", ...BOARD_IDS]).optional(),
 });
 
 export const authLoginSchema = z.object({

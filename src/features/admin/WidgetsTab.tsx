@@ -1,3 +1,4 @@
+import { FEED_PRESETS, isFeedPreset, presetSource, validRepository } from "../../../shared/feed-presets";
 import { useTranslation } from "../../i18n/context";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -101,6 +102,7 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
   const [calendarFeedConfigured, setCalendarFeedConfigured] = useState(false);
   const [calendarState, setCalendarState] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [calendarMessage, setCalendarMessage] = useState("");
+  const invalidFeed = configDraft.feedPreset === "github" && !validRepository(configDraft.repository);
   const [readerFeedUrl, setReaderFeedUrl] = useState("");
   const [readerFeedName, setReaderFeedName] = useState("");
   const [readerSources, setReaderSources] = useState<Array<{ id: string; name: string }>>([]);
@@ -297,7 +299,7 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
         setCalendarMessage(error instanceof Error ? error.message : "Could not save the calendar feed.");
       }
     }
-    if (selected.type === "feed-reader") {
+    if (selected.type === "feed-reader" && !configDraft.feedPreset) {
       setReaderState("loading");
       try {
         const credentials = await api<{ feedConfigured: boolean; sources: Array<{ id: string; name: string }> }>(
@@ -409,11 +411,13 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
             config: {
               label: String(configDraft.label ?? "Latest news"),
               mode: configDraft.mode === "releases" ? "releases" : "articles",
+              feedPreset: configDraft.feedPreset,
+              repository: configDraft.repository,
               maxItems: Number(configDraft.maxItems ?? 6),
               maxAgeDays: Number(configDraft.maxAgeDays ?? 30),
               showImages: configDraft.showImages !== false,
             },
-            credentials: readerFeedUrl ? { add: { name: readerFeedName, feedUrl: readerFeedUrl } } : {},
+            credentials: !configDraft.feedPreset && readerFeedUrl ? { add: { name: readerFeedName, feedUrl: readerFeedUrl } } : {},
           }),
         },
       );
@@ -706,19 +710,50 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
                     <option value="articles">{t("News and articles")}</option>
                     <option value="releases">{t("Software releases")}</option>
                   </SelectField>
-                  <Field
-                    label={t("Add RSS or Atom feed URL")}
-                    type="url"
-                    value={readerFeedUrl}
-                    onChange={(event) => setReaderFeedUrl(event.target.value)}
-                    placeholder="https://…/feed.xml"
-                    hint={t("Add up to five feeds. Private URLs stay on the server. Leave blank to keep existing sources.")}
-                    autoComplete="off"
-                  />
-                  <Field label={t("Source name (optional)")} value={readerFeedName} onChange={(event) => setReaderFeedName(event.target.value)} placeholder="e.g. Project news" maxLength={120} />
-                  {readerSources.length ? <div className="admin-feed-sources" aria-label={t("Saved feed sources")}>
-                    {readerSources.map((source) => <div key={source.id}><span>{source.name}</span><Button variant="secondary" onClick={() => void removeReaderSource(source.id)} disabled={readerState === "loading"}>{t("Remove")}</Button></div>)}
-                  </div> : null}
+                  <SelectField label={t("Feed source")} value={String(configDraft.feedPreset ?? "")} onChange={(source) => {
+                    setReaderState("idle");
+                    setReaderMessage("");
+                    const next = { ...configDraft };
+                    delete next.repository;
+                    delete next.feedPreset;
+                    if (isFeedPreset(source)) {
+                      next.feedPreset = source;
+                      next.mode = source === "github" ? "releases" : "articles";
+                      next.label = t(FEED_PRESETS[source].name);
+                      next.maxAgeDays = 0;
+                    }
+                    setConfigDraft(next);
+                  }}>
+                    <option value="">{t("My RSS or Atom feeds")}</option>
+                    {Object.entries(FEED_PRESETS).map(([id, source]) => <option key={id} value={id}>{t(source.name)}</option>)}
+                  </SelectField>
+                  {configDraft.feedPreset === "github" ? (
+                    <Field label={t("Public GitHub repository")} value={String(configDraft.repository ?? "")} placeholder="owner/repository"
+                      onChange={(event) => setConfigDraft({ ...configDraft, repository: event.target.value.trim() })}
+                      error={invalidFeed ? t("Enter a public project as owner/repository.") : undefined} />
+                  ) : null}
+                  {configDraft.feedPreset ? (
+                    <>
+                      <p className="admin-muted-copy" style={{ overflowWrap: "anywhere" }}>{presetSource(configDraft)?.url}</p>
+                      {readerSources.length ? <Notice>{t("Your saved feeds are paused while this preset is selected.")}</Notice> : null}
+                    </>
+                  ) : (
+                    <>
+                      <Field
+                        label={t("Add RSS or Atom feed URL")}
+                        type="url"
+                        value={readerFeedUrl}
+                        onChange={(event) => setReaderFeedUrl(event.target.value)}
+                        placeholder="https://…/feed.xml"
+                        hint={t("Add up to five feeds. Private URLs stay on the server. Leave blank to keep existing sources.")}
+                        autoComplete="off"
+                      />
+                      <Field label={t("Source name (optional)")} value={readerFeedName} onChange={(event) => setReaderFeedName(event.target.value)} placeholder="e.g. Project news" maxLength={120} />
+                      {readerSources.length ? <div className="admin-feed-sources" aria-label={t("Saved feed sources")}>
+                        {readerSources.map((source) => <div key={source.id}><span>{source.name}</span><Button variant="secondary" onClick={() => void removeReaderSource(source.id)} disabled={readerState === "loading"}>{t("Remove")}</Button></div>)}
+                      </div> : null}
+                    </>
+                  )}
                   <div className="admin-form-grid">
                     <SelectField label={t("Maximum items")} value={Number(configDraft.maxItems ?? 6)} onChange={(maxItems) => setConfigDraft({ ...configDraft, maxItems: Number(maxItems) })}>
                       <option value={4}>4 items</option>
@@ -739,7 +774,7 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
                     <option value="hidden">{t("Hide images")}</option>
                   </SelectField>
                   <div className="admin-widget-integration-actions">
-                    <Button variant="secondary" onClick={() => void testFeedReader()} disabled={busy || readerState === "loading"}>{readerState === "loading" ? t("Connecting…") : t("Test connection")}</Button>
+                    <Button variant="secondary" onClick={() => void testFeedReader()} disabled={invalidFeed || busy || readerState === "loading"}>{readerState === "loading" ? t("Connecting…") : t("Test connection")}</Button>
                     <span>{t("Read-only RSS/Atom integration")}</span>
                   </div>
                   {readerMessage ? <Notice kind={readerState === "error" ? "danger" : "success"}>{readerMessage}</Notice> : null}
@@ -780,7 +815,7 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
               ) : null}
 
               <div className="admin-widget-settings__actions">
-                <Button variant="primary" onClick={() => void saveConfig()} disabled={busy}>{busy ? t("Saving…") : t("Save widget")}</Button>
+                <Button variant="primary" onClick={() => void saveConfig()} disabled={busy || (selected.type === "feed-reader" && invalidFeed)}>{busy ? t("Saving…") : t("Save widget")}</Button>
                 <Button variant="danger" onClick={() => setPendingDeleteId(selected.id)} disabled={busy}><Trash2 size={15} /> {t("Delete")}</Button>
               </div>
 
