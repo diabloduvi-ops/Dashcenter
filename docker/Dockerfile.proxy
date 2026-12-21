@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-ARG DASHCENTER_VERSION=1.0.9
+ARG DASHCENTER_VERSION=1.0.10
 FROM ghcr.io/tecnativa/docker-socket-proxy:lts@sha256:411fc62cb99f22a1f50d65d8afee6d8c45de5924fa716d1897bcadb5b8bbe19f
 ARG DASHCENTER_VERSION
 
