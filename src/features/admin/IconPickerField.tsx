@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import {
   type ChangeEvent,
   useDeferredValue,
@@ -60,6 +61,7 @@ export function IconPickerField({
   onApply,
   onUploadingChange,
 }: IconPickerFieldProps) {
+  const t = useTranslation();
   const panelId = useId();
   const browseButtonRef = useRef<HTMLButtonElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
@@ -89,7 +91,7 @@ export function IconPickerField({
     requestIconCatalog()
       .then(setCatalog)
       .catch(() => {
-        setError("Icon library could not be loaded. You can still enter a name or URL.");
+        setError(t("Icon library could not be loaded. You can still enter a name or URL."));
       })
       .finally(() => {
         setLoading(false);
@@ -171,7 +173,7 @@ export function IconPickerField({
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
-      if (!result.url?.trim()) throw new Error("The upload completed without an icon URL.");
+      if (!result.url?.trim()) throw new Error(t("The upload completed without an icon URL."));
       await applyValue(result.url);
       setOpen(false);
       setUploadMessage(
@@ -181,7 +183,7 @@ export function IconPickerField({
       );
     } catch (uploadFailure) {
       if (controller.signal.aborted) return;
-      setUploadError(uploadFailure instanceof Error ? uploadFailure.message : "The icon could not be uploaded.");
+      setUploadError(uploadFailure instanceof Error ? uploadFailure.message : t("The icon could not be uploaded."));
     } finally {
       input.value = "";
       if (uploadAbortRef.current === controller) {
@@ -235,7 +237,7 @@ export function IconPickerField({
             disabled={uploading}
           >
             <Image size={15} />
-            Browse
+            {t("Browse")}
           </button>
           <button
             className="ui-button"
@@ -244,7 +246,7 @@ export function IconPickerField({
             disabled={uploading}
           >
             <Upload size={15} />
-            {uploading ? "Uploading…" : "Upload"}
+            {uploading ? t("Uploading…") : t("Upload")}
           </button>
         </div>
         <input
@@ -271,23 +273,23 @@ export function IconPickerField({
             disabled={uploading}
           >
             <X size={12} />
-            Clear icon
+            {t("Clear icon")}
           </button>
         ) : null}
       </div>
       {value.trim() && previewState === "loading" ? (
         <small className="admin-icon-picker__status admin-icon-picker__status--loading" aria-live="polite">
-          Checking icon…
+          {t("Checking icon…")}
         </small>
       ) : null}
       {value.trim() && previewState === "ready" ? (
         <small className="admin-icon-picker__status admin-icon-picker__status--ready" aria-live="polite">
-          Icon loaded successfully.
+          {t("Icon loaded successfully.")}
         </small>
       ) : null}
       {value.trim() && previewState === "error" ? (
         <small className="admin-icon-picker__status admin-icon-picker__status--error" role="alert">
-          Icon not found or could not be loaded. Check its name or choose one from Browse.
+          {t("Icon not found or could not be loaded. Check its name or choose one from Browse.")}
         </small>
       ) : null}
       {uploadError ? <small className="admin-icon-picker__upload-error" role="alert">{uploadError}</small> : null}
@@ -297,7 +299,7 @@ export function IconPickerField({
         <section
           id={panelId}
           className="admin-icon-picker__panel"
-          aria-label="Icon library"
+          aria-label={t("Icon library")}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
@@ -307,10 +309,10 @@ export function IconPickerField({
         >
           <header className="admin-icon-picker__heading">
             <span>
-              <strong>Icon library</strong>
-              <small>Choose an icon without editing configuration files.</small>
+              <strong>{t("Icon library")}</strong>
+              <small>{t("Choose an icon without editing configuration files.")}</small>
             </span>
-            <button className="ui-icon-button" type="button" onClick={closePicker} aria-label="Close icon library">
+            <button className="ui-icon-button" type="button" onClick={closePicker} aria-label={t("Close icon library")}>
               <X size={16} />
             </button>
           </header>
@@ -326,18 +328,18 @@ export function IconPickerField({
                   event.stopPropagation();
                 }
               }}
-              placeholder="Search 2,798 icons…"
-              aria-label="Search icons"
+              placeholder={t("Search 2,798 icons…")}
+              aria-label={t("Search icons")}
               autoFocus
             />
           </label>
 
           <div className="admin-icon-picker__status" aria-live="polite">
-            {loading ? "Loading icon library…" : null}
+            {loading ? t("Loading icon library…") : null}
             {catalog && !loading
               ? deferredQuery
                 ? `Showing up to ${results.length} matches`
-                : "Popular icons"
+                : t("Popular icons")
               : null}
           </div>
 
@@ -346,7 +348,7 @@ export function IconPickerField({
               <span>{error}</span>
               <button className="ui-button" type="button" onClick={retry}>
                 <RefreshCw size={14} />
-                Retry
+                {t("Retry")}
               </button>
             </div>
           ) : null}
@@ -391,7 +393,7 @@ export function IconPickerField({
           ) : null}
 
           <footer className="admin-icon-picker__footer">
-            <span>Catalog by </span>
+            <span>{t("Catalog by")} </span>
             <a href={catalog?.source ?? "https://github.com/homarr-labs/dashboard-icons"} target="_blank" rel="noreferrer">
               homarr-labs/dashboard-icons
             </a>

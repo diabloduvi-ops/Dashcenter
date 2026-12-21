@@ -58,8 +58,8 @@ test("the approved dedicated workspace owns layout editing while Appearance stay
   assert.match(dashboardSource, /Dashboard settings/);
   assert.match(dashboardSource, /dashboard-editor-workspace/);
   assert.match(dashboardSource, /Dashboard layout inspector/);
-  assert.match(dashboardSource, />Add<\/button>/);
-  assert.match(dashboardSource, />Selected<\/button>/);
+  assert.match(dashboardSource, />\{t\("Add"\)\}<\/button>/);
+  assert.match(dashboardSource, />\{t\("Selected"\)\}<\/button>/);
   assert.match(dashboardSource, /rectSwappingStrategy/);
   assert.match(dashboardSource, /pointerWithin/);
   assert.match(dashboardSource, /arraySwap/);
@@ -117,7 +117,7 @@ test("Services uses the approved groups to services to inspector workspace", () 
   assert.match(servicesSource, /Search groups…/);
   assert.match(servicesSource, /Filter services…/);
   assert.match(servicesSource, /type ServiceEditorSection = "general" \| "status" \| "plugin" \| "layout"/);
-  assert.match(servicesSource, /aria-label="Service inspector"/);
+  assert.match(servicesSource, /aria-label=\{t\("Service inspector"\)\}/);
   assert.match(servicesSource, /<ServiceCardPreview/);
   assert.match(servicesSource, /Dashboard preview/);
   assert.match(servicesSource, /setMobileView\("groups"\)/);

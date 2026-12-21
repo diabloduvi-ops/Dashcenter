@@ -5104,12 +5104,31 @@
 
 .admin-dashboard-editor__body {
   display: grid;
-  grid-template-rows: 46px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   overflow: hidden;
 }
 
+.admin-dashboard-editor__language {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--admin-muted);
+}
+
+.admin-dashboard-editor__language select.ui-select {
+  width: auto;
+  max-width: 150px;
+  height: 32px;
+  min-height: 32px;
+  padding-block: 0;
+}
+
 .admin-dashboard-editor__canvas-bar {
+  flex-wrap: wrap;
+  min-height: 46px;
   display: flex;
   align-items: center;
   gap: 7px;

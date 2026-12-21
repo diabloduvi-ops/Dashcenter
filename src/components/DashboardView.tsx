@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import {
   closestCenter,
   type CollisionDetection,
@@ -149,19 +150,19 @@ function useResponsiveBoard(preferred: number) {
   return layout;
 }
 
-function statusLabel(service: DashboardService) {
-  if (!service.statusCheck) return "Status check disabled";
+function statusLabel(service: DashboardService, t: (key: string) => string) {
+  if (!service.statusCheck) return t("Status check disabled");
   switch (service.status) {
     case "healthy":
-      return service.tlsExpiresAt ? "Online · TLS certificate expires " + new Date(service.tlsExpiresAt).toLocaleString() : "Service is reachable";
+      return service.tlsExpiresAt ? t("Online · TLS certificate expires") + " " + new Date(service.tlsExpiresAt).toLocaleString() : t("Service is reachable");
     case "warning":
-      return service.tlsExpiresAt ? "TLS certificate expires " + new Date(service.tlsExpiresAt).toLocaleString() : "TLS certificate expires soon";
+      return service.tlsExpiresAt ? t("TLS certificate expires") + " " + new Date(service.tlsExpiresAt).toLocaleString() : t("TLS certificate expires soon");
     case "unhealthy":
-      return service.statusMessage || "Service is unavailable";
+      return service.statusMessage || t("Service is unavailable");
     case "checking":
-      return "Checking service";
+      return t("Checking service");
     default:
-      return "Status not checked yet";
+      return t("Status not checked yet");
   }
 }
 
@@ -182,6 +183,7 @@ function serviceStatusText(service: DashboardService) {
 }
 
 function ServiceRow({ service, openInNewTab }: { service: DashboardService; openInNewTab: boolean }) {
+  const t = useTranslation();
   return (
     <article className={`service-entry ${service.plugin?.enabled ? "service-entry--plugin" : ""}`}>
       <a
@@ -189,7 +191,7 @@ function ServiceRow({ service, openInNewTab }: { service: DashboardService; open
         href={service.href || undefined}
         target={openInNewTab ? "_blank" : undefined}
         rel={openInNewTab ? "noreferrer" : undefined}
-        aria-label={`${service.name}: ${service.description}${service.statusCheck ? " · " + statusLabel(service) : ""}`}
+        aria-label={`${service.name}: ${service.description}${service.statusCheck ? " · " + statusLabel(service, t) : ""}`}
       >
         <ServiceIcon icon={service.icon} name={service.name} />
         <span className="service-copy">
@@ -197,9 +199,9 @@ function ServiceRow({ service, openInNewTab }: { service: DashboardService; open
           <small>{service.description || service.href}</small>
         </span>
         {service.statusCheck ? (
-          <span className={`service-status service-status--${service.status}`} title={statusLabel(service)} aria-label={statusLabel(service)}>
+          <span className={`service-status service-status--${service.status}`} title={statusLabel(service, t)} aria-label={statusLabel(service, t)}>
             <i className={`status-dot status-${service.status}`} aria-hidden="true" />
-            <span>{serviceStatusText(service)}</span>
+            <span>{t(serviceStatusText(service))}</span>
           </span>
         ) : null}
         <ExternalLink className="service-open" size={16} aria-hidden="true" />
@@ -244,6 +246,7 @@ function GroupBlock({
   group: DashboardGroup;
   openInNewTab: boolean;
 }) {
+  const t = useTranslation();
   const monitored = group.services.filter((service) => service.statusCheck);
   const warning = monitored.filter((service) => service.status === "warning").length;
   const healthy = warning + monitored.filter((service) => service.status === "healthy").length;
@@ -269,7 +272,7 @@ function GroupBlock({
         </span>
         <span className="service-group__state">
           <i aria-hidden="true" />
-          {monitored.length > 0 ? `${healthy}/${monitored.length} online` : "No checks"}
+          {monitored.length > 0 ? `${healthy}/${monitored.length} ${t("online")}` : t("No checks")}
         </span>
       </header>
       <div className="service-rail">
@@ -281,17 +284,17 @@ function GroupBlock({
   );
 }
 
-function dashboardWidgetName(widget: DashboardWidget): string {
+function dashboardWidgetName(widget: DashboardWidget, t: (key: string) => string): string {
   const configured = typeof widget.config.label === "string" ? widget.config.label.trim() : "";
   if (configured) return configured;
-  if (widget.type === "server-health") return "Server health";
-  if (widget.type === "service-health") return "Service health";
-  if (widget.type === "media-activity") return "Now playing";
-  if (widget.type === "network-traffic") return "Network traffic";
-  if (widget.type === "docker") return "Docker status";
-  if (widget.type === "calendar-agenda") return "Calendar agenda";
-  if (widget.type === "feed-reader") return "News feed";
-  if (widget.type === "custom-api") return "Custom API";
+  if (widget.type === "server-health") return t("Server health");
+  if (widget.type === "service-health") return t("Service health");
+  if (widget.type === "media-activity") return t("Now playing");
+  if (widget.type === "network-traffic") return t("Network traffic");
+  if (widget.type === "docker") return t("Docker status");
+  if (widget.type === "calendar-agenda") return t("Calendar agenda");
+  if (widget.type === "feed-reader") return t("News feed");
+  if (widget.type === "custom-api") return t("Custom API");
   return widget.type;
 }
 
@@ -385,6 +388,7 @@ function EditableDashboardGridItem({
   onSelect,
   onResize,
 }: EditableDashboardGridItemProps) {
+  const t = useTranslation();
   const sortable = useSortable({ id: item.id, disabled, animateLayoutChanges: () => false });
   const [resizePreview, setResizePreview] = useState<{ columnSpan: number; rowSpan: number } | undefined>();
   const resizePreviewRef = useRef<typeof resizePreview>(undefined);
@@ -501,7 +505,7 @@ function EditableDashboardGridItem({
           type="button"
           className="dashboard-grid-item__drag-handle"
           aria-label={`Move ${label}`}
-          title="Drag to swap position"
+          title={t("Drag to swap position")}
           disabled={disabled}
           onClick={(event) => event.stopPropagation()}
           {...sortable.attributes}
@@ -514,7 +518,7 @@ function EditableDashboardGridItem({
           type="button"
           className="dashboard-grid-item__resize-handle"
           aria-label={`Resize ${label}`}
-          title="Drag to resize"
+          title={t("Drag to resize")}
           disabled={disabled}
           onPointerDown={startResize}
           onPointerMove={moveResize}
@@ -541,6 +545,7 @@ function formatWidgetValue(value: unknown): string {
 }
 
 function CustomApiWidget({ widget }: { widget: DashboardWidget }) {
+  const t = useTranslation();
   const [payload, setPayload] = useState<{ label?: string; value?: unknown; items?: ApiListItem[]; updatedAt?: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const endpoint = String(widget.config.url ?? widget.config.endpoint ?? "");
@@ -562,13 +567,13 @@ function CustomApiWidget({ widget }: { widget: DashboardWidget }) {
     return (
       <section className="custom-widget custom-widget--list glass-panel" aria-label={payload.label || configuredLabel}>
         <strong>{payload.label || configuredLabel}</strong>
-        {payload.items.length === 0 ? <small>No items</small> : (
+        {payload.items.length === 0 ? <small>{t("No items")}</small> : (
           <ul>
             {payload.items.map((row, index) => (
               <li key={index} data-status={row.status}>
                 <span>{row.label}</span>
                 <b>{String(row.value)}</b>
-                <small>{row.status}</small>
+                <small>{t(row.status)}</small>
               </li>
             ))}
           </ul>
@@ -582,7 +587,7 @@ function CustomApiWidget({ widget }: { widget: DashboardWidget }) {
       <span className="custom-widget-icon"><Cloud size={18} /></span>
       <span>
         <small>{payload?.label || configuredLabel}</small>
-        <strong>{failed ? "Unavailable" : formatWidgetValue(payload?.value)}</strong>
+        <strong>{failed ? t("Unavailable") : formatWidgetValue(payload?.value)}</strong>
       </span>
     </div>
   );
@@ -629,6 +634,7 @@ function calendarTimeLabel(event: CalendarAgendaPayload["events"][number], local
 }
 
 function CalendarAgendaWidget({ widget, locale }: { widget: DashboardWidget; locale: string }) {
+  const t = useTranslation();
   const [payload, setPayload] = useState<CalendarAgendaPayload | null>(null);
   const [error, setError] = useState("");
   const label = String(widget.config.label ?? "Agenda");
@@ -644,13 +650,13 @@ function CalendarAgendaWidget({ widget, locale }: { widget: DashboardWidget; loc
       try {
         const response = await fetch(`/api/widgets/calendar-agenda/${encodeURIComponent(widget.id)}`, { cache: "no-store" });
         const next = await response.json() as CalendarAgendaPayload & { error?: string };
-        if (!response.ok) throw new Error(next.error || "Calendar unavailable");
+        if (!response.ok) throw new Error(next.error || t("Calendar unavailable"));
         if (active) {
           setPayload(next);
           setError("");
         }
       } catch (loadError) {
-        if (active) setError(loadError instanceof Error ? loadError.message : "Calendar unavailable");
+        if (active) setError(loadError instanceof Error ? loadError.message : t("Calendar unavailable"));
       } finally {
         if (active) timer = window.setTimeout(load, 5 * 60_000);
       }
@@ -664,7 +670,7 @@ function CalendarAgendaWidget({ widget, locale }: { widget: DashboardWidget; loc
 
   const events = payload?.events ?? [];
   const title = payload?.label || label;
-  const status = error ? "Unavailable" : payload ? `${events.length}${payload.hasMore ? "+" : ""} upcoming` : "Loading";
+  const status = error ? t("Unavailable") : payload ? `${events.length}${payload.hasMore ? "+" : ""} upcoming` : t("Loading");
   return (
     <section className={`calendar-agenda-card glass-panel${error ? " calendar-agenda-card--error" : ""}`} data-widget-type="calendar-agenda" aria-live="polite">
       <header className="calendar-agenda-card__header">
@@ -676,20 +682,20 @@ function CalendarAgendaWidget({ widget, locale }: { widget: DashboardWidget; loc
         <span className="calendar-agenda-card__count">{status}</span>
       </header>
       {!payload && !error ? (
-        <div className="calendar-agenda-card__skeleton" aria-label="Loading upcoming events">
+        <div className="calendar-agenda-card__skeleton" aria-label={t("Loading upcoming events")}>
           {[0, 1, 2].map((item) => <span key={item}><i /><b /></span>)}
         </div>
       ) : null}
       {error && !payload ? (
         <div className="calendar-agenda-card__state">
           <CalendarDays size={23} />
-          <span><strong>Calendar unavailable</strong><small>{error}</small></span>
+          <span><strong>{t("Calendar unavailable")}</strong><small>{error}</small></span>
         </div>
       ) : null}
       {payload && events.length === 0 ? (
         <div className="calendar-agenda-card__state">
           <CalendarDays size={23} />
-          <span><strong>No upcoming events</strong><small>The next {daysAhead} days are clear.</small></span>
+          <span><strong>{t("No upcoming events")}</strong><small>The next {daysAhead} days are clear.</small></span>
         </div>
       ) : null}
       {events.length > 0 ? (
@@ -699,7 +705,7 @@ function CalendarAgendaWidget({ widget, locale }: { widget: DashboardWidget; loc
               <>
                 <span className="calendar-agenda-event__date"><strong>{calendarDateLabel(event, locale)}</strong><small><Clock3 size={11} />{calendarTimeLabel(event, locale)}</small></span>
                 <i className="calendar-agenda-event__marker" aria-hidden="true" />
-                <span className="calendar-agenda-event__content"><strong>{event.title}</strong>{event.location ? <small><MapPin size={11} />{event.location}</small> : <small>Upcoming event</small>}</span>
+                <span className="calendar-agenda-event__content"><strong>{event.title}</strong>{event.location ? <small><MapPin size={11} />{event.location}</small> : <small>{t("Upcoming event")}</small>}</span>
                 {event.url ? <ExternalLink className="calendar-agenda-event__open" size={14} aria-hidden="true" /> : null}
               </>
             );
@@ -711,7 +717,7 @@ function CalendarAgendaWidget({ widget, locale }: { widget: DashboardWidget; loc
           })}
         </div>
       ) : null}
-      {payload?.hasMore ? <footer>More events are available in this calendar</footer> : null}
+      {payload?.hasMore ? <footer>{t("More events are available in this calendar")}</footer> : null}
     </section>
   );
 }
@@ -753,6 +759,7 @@ function feedDateLabel(value: string | undefined, locale: string): string {
 }
 
 function FeedReaderWidget({ widget, locale }: { widget: DashboardWidget; locale: string }) {
+  const t = useTranslation();
   const [payload, setPayload] = useState<FeedReaderPayload | null>(null);
   const [error, setError] = useState("");
   const label = String(widget.config.label ?? "Latest news");
@@ -770,13 +777,13 @@ function FeedReaderWidget({ widget, locale }: { widget: DashboardWidget; locale:
       try {
         const response = await fetch(`/api/widgets/feed-reader/${encodeURIComponent(widget.id)}`, { cache: "no-store" });
         const next = await response.json() as FeedReaderPayload & { error?: string };
-        if (!response.ok) throw new Error(next.error || "Feed unavailable");
+        if (!response.ok) throw new Error(next.error || t("Feed unavailable"));
         if (active) {
           setPayload(next);
           setError("");
         }
       } catch (loadError) {
-        if (active) setError(loadError instanceof Error ? loadError.message : "Feed unavailable");
+        if (active) setError(loadError instanceof Error ? loadError.message : t("Feed unavailable"));
       } finally {
         if (active) timer = window.setTimeout(load, 10 * 60_000);
       }
@@ -791,33 +798,33 @@ function FeedReaderWidget({ widget, locale }: { widget: DashboardWidget; locale:
   const items = payload?.items ?? [];
   const displayMode = payload?.mode ?? mode;
   const title = payload?.label || label;
-  const status = error ? "Unavailable" : payload ? `${items.length}${payload.hasMore ? "+" : ""} ${displayMode === "releases" ? "releases" : "stories"}` : "Loading";
+  const status = error ? t("Unavailable") : payload ? `${items.length}${payload.hasMore ? "+" : ""} ${displayMode === "releases" ? "releases" : "stories"}` : t("Loading");
   const HeaderIcon = displayMode === "releases" ? Rocket : Rss;
   return (
     <section className={`feed-reader-card feed-reader-card--${displayMode} glass-panel${error ? " feed-reader-card--error" : ""}`} data-widget-type="feed-reader" aria-live="polite">
       <header className="feed-reader-card__header">
         <span className="feed-reader-card__icon"><HeaderIcon size={21} /></span>
         <span className="feed-reader-card__heading">
-          <small>{payload?.feedTitle || (displayMode === "releases" ? "Release feed" : "RSS & Atom")}</small>
+          <small>{payload?.feedTitle || (displayMode === "releases" ? t("Release feed") : "RSS & Atom")}</small>
           <h2>{title}</h2>
         </span>
         <span className="feed-reader-card__count">{status}</span>
       </header>
       {!payload && !error ? (
-        <div className="feed-reader-card__skeleton" aria-label="Loading feed items">
+        <div className="feed-reader-card__skeleton" aria-label={t("Loading feed items")}>
           {[0, 1, 2].map((item) => <span key={item}><i /><b /></span>)}
         </div>
       ) : null}
       {error && !payload ? (
         <div className="feed-reader-card__state">
           <HeaderIcon size={23} />
-          <span><strong>Feed unavailable</strong><small>{error}</small></span>
+          <span><strong>{t("Feed unavailable")}</strong><small>{error}</small></span>
         </div>
       ) : null}
       {payload && items.length === 0 ? (
         <div className="feed-reader-card__state">
           <HeaderIcon size={23} />
-          <span><strong>No recent {displayMode === "releases" ? "releases" : "stories"}</strong><small>{maxAgeDays > 0 ? `Nothing was published in the last ${maxAgeDays} days.` : "The feed does not contain any items yet."}</small></span>
+          <span><strong>No recent {displayMode === "releases" ? "releases" : "stories"}</strong><small>{maxAgeDays > 0 ? `Nothing was published in the last ${maxAgeDays} days.` : t("The feed does not contain any items yet.")}</small></span>
         </div>
       ) : null}
       {items.length > 0 ? (
@@ -847,8 +854,8 @@ function FeedReaderWidget({ widget, locale }: { widget: DashboardWidget; locale:
       ) : null}
       {payload?.hasMore || payload?.homeUrl ? (
         <footer>
-          <span>{payload.failedSources ? `${payload.failedSources} source${payload.failedSources === 1 ? "" : "s"} unavailable` : payload.hasMore ? "More items are available" : "Source feed"}</span>
-          {payload.homeUrl ? <a href={payload.homeUrl} target="_blank" rel="noreferrer">Open source <ExternalLink size={11} /></a> : null}
+          <span>{payload.failedSources ? `${payload.failedSources} source${payload.failedSources === 1 ? "" : "s"} unavailable` : payload.hasMore ? t("More items are available") : t("Source feed")}</span>
+          {payload.homeUrl ? <a href={payload.homeUrl} target="_blank" rel="noreferrer">{t("Open source")} <ExternalLink size={11} /></a> : null}
         </footer>
       ) : null}
     </section>
@@ -856,6 +863,7 @@ function FeedReaderWidget({ widget, locale }: { widget: DashboardWidget; locale:
 }
 
 function DockerStatusWidget({ widget, groups }: { widget: DashboardWidget; groups: DashboardGroup[] }) {
+  const t = useTranslation();
   const services = groups
     .flatMap((group) => group.services)
     .filter((service) => service.statusCheck && Boolean(service.dockerServer) && (!service.statusSource || service.statusSource === "docker"));
@@ -864,16 +872,16 @@ function DockerStatusWidget({ widget, groups }: { widget: DashboardWidget; group
   const checking = services.filter((service) => service.status === "checking" || service.status === "unknown").length;
   const detailed = widget.config.display === "detailed";
   const value = services.length === 0
-    ? "No monitored containers"
+    ? t("No monitored containers")
     : detailed
       ? `${healthy} up · ${unhealthy} down · ${checking} pending`
-      : `${healthy}/${services.length} online`;
+      : `${healthy}/${services.length} ${t("online")}`;
 
   return (
     <div className="custom-widget docker-status-widget glass-panel">
       <span className="custom-widget-icon"><Container size={18} /></span>
       <span>
-        <small>Docker status</small>
+        <small>{t("Docker status")}</small>
         <strong>{value}</strong>
       </span>
     </div>
@@ -948,6 +956,7 @@ function useBeszelPayload(id: string, endpoint: string, systemId: string, route:
 }
 
 function BeszelServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = String(plugin?.config.url ?? "");
   const systemId = String(plugin?.config.systemId ?? "");
@@ -956,7 +965,7 @@ function BeszelServicePlugin({ service }: { service: DashboardService }) {
     ? `${payload.up}/${payload.systems} systems online`
     : payload?.mode === "system"
       ? `CPU ${percent(payload.system.cpu)} · RAM ${percent(payload.system.memory)} · Disk ${percent(payload.system.disk)}`
-      : failed ? "Beszel unavailable" : "Loading Beszel metrics…";
+      : failed ? t("Beszel unavailable") : t("Loading Beszel metrics…");
 
   if (plugin?.presentation === "summary") {
     return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><Activity size={13} /><span>{summary}</span></div>;
@@ -1029,6 +1038,7 @@ function usePortainerPayload(id: string, endpoint: string, endpointId: string) {
 }
 
 function PortainerServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = String(plugin?.config.url ?? "");
   const endpointId = String(plugin?.config.endpointId ?? "");
@@ -1037,7 +1047,7 @@ function PortainerServicePlugin({ service }: { service: DashboardService }) {
     ? `${payload.online}/${payload.endpoints} environments online`
     : payload?.mode === "endpoint"
       ? `${payload.containers.running}/${payload.containers.total} containers running · ${payload.stacks} stacks`
-      : failed ? "Portainer unavailable" : "Loading Portainer data…";
+      : failed ? t("Portainer unavailable") : t("Loading Portainer data…");
 
   if (plugin?.presentation === "summary") {
     return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><Container size={13} /><span>{summary}</span></div>;
@@ -1118,12 +1128,13 @@ function useJellyfinPayload(id: string, endpoint: string) {
 }
 
 function JellyfinServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = String(plugin?.config.url ?? "");
   const { payload, failed } = useJellyfinPayload(service.id, endpoint);
   const summary = payload
     ? `${payload.sessions.playing} playing · ${payload.library.movies} movies · ${payload.library.series} series`
-    : failed ? "Jellyfin unavailable" : "Loading Jellyfin data…";
+    : failed ? t("Jellyfin unavailable") : t("Loading Jellyfin data…");
 
   if (plugin?.presentation === "summary") {
     return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><Film size={13} /><span>{summary}</span></div>;
@@ -1197,6 +1208,7 @@ function useArrPayload(id: string, endpoint: string, provider: "radarr" | "sonar
 }
 
 function ArrServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const provider = plugin?.type === "sonarr" ? "sonarr" : "radarr";
   const name = provider === "radarr" ? "Radarr" : "Sonarr";
@@ -1215,8 +1227,8 @@ function ArrServicePlugin({ service }: { service: DashboardService }) {
   const metrics = payload ? [
     ["Wanted", String(payload.wanted)],
     ["Queued", String(payload.queue)],
-    [provider === "radarr" ? "Movies" : "Series", String(payload.library.items)],
-    [provider === "radarr" ? "Downloaded" : "Episodes", String(provider === "radarr" ? payload.library.files : payload.library.episodes)],
+    [provider === "radarr" ? t("Movies") : t("Series"), String(payload.library.items)],
+    [provider === "radarr" ? t("Downloaded") : t("Episodes"), String(provider === "radarr" ? payload.library.files : payload.library.episodes)],
   ] : [];
   const details = payload ? [
     payload.server.name,
@@ -1272,12 +1284,13 @@ type LidarrPayload = {
 };
 
 function LidarrServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = String(plugin?.config.url ?? "");
   const { payload, failed } = useServicePluginPayload<LidarrPayload>(service.id, endpoint, "lidarr");
   const summary = payload
     ? `${payload.wanted} wanted · ${payload.queue} queued · ${payload.library.artists} artists · ${payload.library.albums} albums`
-    : failed ? "Lidarr unavailable" : "Loading Lidarr data…";
+    : failed ? t("Lidarr unavailable") : t("Loading Lidarr data…");
   if (plugin?.presentation === "summary") {
     return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><Disc3 size={13} /><span>{summary}</span></div>;
   }
@@ -1323,12 +1336,13 @@ type ProxmoxPayload = {
 };
 
 function ProxmoxServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = `${String(plugin?.config.url ?? "")}\u0000${String(plugin?.config.node ?? "")}`;
   const { payload, failed } = useServicePluginPayload<ProxmoxPayload>(service.id, endpoint, "proxmox");
   const summary = payload
     ? `${payload.nodes.online}/${payload.nodes.total} nodes · ${payload.guests.running}/${payload.guests.total} guests · CPU ${percent(payload.resources.cpuUsedPercent)} · RAM ${percent(payload.resources.memoryUsedPercent)}`
-    : failed ? "Proxmox unavailable" : "Loading Proxmox data…";
+    : failed ? t("Proxmox unavailable") : t("Loading Proxmox data…");
   if (plugin?.presentation === "summary") {
     return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><Cpu size={13} /><span>{summary}</span></div>;
   }
@@ -1367,6 +1381,7 @@ type UptimeKumaPayload = {
 };
 
 function UptimeKumaServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = `${String(plugin?.config.url ?? "")}\u0000${String(plugin?.config.monitorId ?? "")}`;
   const { payload, failed } = useServicePluginPayload<UptimeKumaPayload>(service.id, endpoint, "uptime-kuma");
@@ -1375,7 +1390,7 @@ function UptimeKumaServicePlugin({ service }: { service: DashboardService }) {
     ? payload.monitor
       ? `${payload.monitor.name} · ${payload.monitor.status}${payload.monitor.responseTime === null ? "" : ` · ${payload.monitor.responseTime} ms`}`
       : `${payload.monitors.up}/${payload.monitors.total} monitors up${payload.monitors.down ? ` · ${payload.monitors.down} down` : ""}`
-    : failed ? "Uptime Kuma unavailable" : "Loading Uptime Kuma data…";
+    : failed ? t("Uptime Kuma unavailable") : t("Loading Uptime Kuma data…");
   if (plugin?.presentation === "summary") {
     return <div className={`service-plugin-summary ${failed || degraded ? "service-plugin-summary--error" : ""}`}><Activity size={13} /><span>{summary}</span></div>;
   }
@@ -1408,12 +1423,13 @@ type PlexPayload = {
 };
 
 function PlexServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = String(plugin?.config.url ?? "");
   const { payload, failed } = useServicePluginPayload<PlexPayload>(service.id, endpoint, "plex");
   const summary = payload
     ? `${payload.sessions.playing} playing · ${payload.library.movies} movies · ${payload.library.shows} shows`
-    : failed ? "Plex unavailable" : "Loading Plex data…";
+    : failed ? t("Plex unavailable") : t("Loading Plex data…");
   if (plugin?.presentation === "summary") {
     return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><Play size={13} /><span>{summary}</span></div>;
   }
@@ -1462,6 +1478,7 @@ type MikrotikPayload = {
 };
 
 function MikrotikServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = String(plugin?.config.url ?? "");
   const { payload, failed } = useServicePluginPayload<MikrotikPayload>(service.id, endpoint, "mikrotik");
@@ -1470,7 +1487,7 @@ function MikrotikServicePlugin({ service }: { service: DashboardService }) {
     : "";
   const summary = payload
     ? `CPU ${percent(payload.system.cpuLoad)} · RAM ${percent(payload.system.memoryUsedPercent)} · ${payload.dhcp.active} leases · ${payload.system.uptime}${trafficSummary}`
-    : failed ? "MikroTik unavailable" : "Loading MikroTik data…";
+    : failed ? t("MikroTik unavailable") : t("Loading MikroTik data…");
   if (plugin?.presentation === "summary") {
     return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><Router size={13} /><span>{summary}</span></div>;
   }
@@ -1499,11 +1516,12 @@ function MikrotikServicePlugin({ service }: { service: DashboardService }) {
 type ProwlarrPayload = { indexers: number; queries: number; grabs: number; failedQueries: number; failedGrabs: number };
 
 function ProwlarrServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = String(plugin?.config.url ?? "");
   const { payload, failed } = useServicePluginPayload<ProwlarrPayload>(service.id, endpoint, "prowlarr");
   const failures = payload ? payload.failedQueries + payload.failedGrabs : 0;
-  const summary = payload ? `${payload.grabs} grabs · ${payload.queries} queries · ${payload.indexers} indexers` : failed ? "Prowlarr unavailable" : "Loading Prowlarr data…";
+  const summary = payload ? `${payload.grabs} grabs · ${payload.queries} queries · ${payload.indexers} indexers` : failed ? t("Prowlarr unavailable") : t("Loading Prowlarr data…");
   if (plugin?.presentation === "summary") return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><Search size={13} /><span>{summary}</span></div>;
   const metrics = payload ? [["Indexers", String(payload.indexers)], ["Grabs", String(payload.grabs)], ["Queries", String(payload.queries)], ["Failed", String(failures)]] : [];
   return <div className={`service-plugin-panel ${failed ? "service-plugin-panel--error" : ""}`}>
@@ -1515,10 +1533,11 @@ function ProwlarrServicePlugin({ service }: { service: DashboardService }) {
 type BazarrPayload = { missingEpisodes: number; missingMovies: number };
 
 function BazarrServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = String(plugin?.config.url ?? "");
   const { payload, failed } = useServicePluginPayload<BazarrPayload>(service.id, endpoint, "bazarr");
-  const summary = payload ? `${payload.missingEpisodes} episodes · ${payload.missingMovies} movies missing subtitles` : failed ? "Bazarr unavailable" : "Loading Bazarr data…";
+  const summary = payload ? `${payload.missingEpisodes} episodes · ${payload.missingMovies} movies missing subtitles` : failed ? t("Bazarr unavailable") : t("Loading Bazarr data…");
   if (plugin?.presentation === "summary") return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><Captions size={13} /><span>{summary}</span></div>;
   const metrics = payload ? [["Episodes", String(payload.missingEpisodes)], ["Movies", String(payload.missingMovies)], ["Missing", String(payload.missingEpisodes + payload.missingMovies)]] : [];
   return <div className={`service-plugin-panel ${failed ? "service-plugin-panel--error" : ""}`}>
@@ -1529,10 +1548,11 @@ function BazarrServicePlugin({ service }: { service: DashboardService }) {
 type QBittorrentPayload = { version: string; connectionStatus: string; downloadSpeed: number; uploadSpeed: number; torrents: { total: number; active: number; downloading: number; seeding: number; paused: number; errored: number } };
 
 function QBittorrentServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = String(plugin?.config.url ?? "");
   const { payload, failed } = useServicePluginPayload<QBittorrentPayload>(service.id, endpoint, "qbittorrent");
-  const summary = payload ? `↓ ${byteRate(payload.downloadSpeed)} · ↑ ${byteRate(payload.uploadSpeed)} · ${payload.torrents.active}/${payload.torrents.total} active` : failed ? "qBittorrent unavailable" : "Loading qBittorrent data…";
+  const summary = payload ? `↓ ${byteRate(payload.downloadSpeed)} · ↑ ${byteRate(payload.uploadSpeed)} · ${payload.torrents.active}/${payload.torrents.total} active` : failed ? t("qBittorrent unavailable") : t("Loading qBittorrent data…");
   if (plugin?.presentation === "summary") return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><Download size={13} /><span>{summary}</span></div>;
   const metrics = payload ? [["Download", byteRate(payload.downloadSpeed)], ["Upload", byteRate(payload.uploadSpeed)], ["Active", `${payload.torrents.active} / ${payload.torrents.total}`], ["Errors", String(payload.torrents.errored)]] : [];
   const details = payload ? [`${payload.torrents.downloading} downloading`, `${payload.torrents.seeding} seeding`, `${payload.torrents.paused} paused`, payload.version, payload.connectionStatus].filter(Boolean).join(" · ") : "";
@@ -1550,12 +1570,13 @@ type NginxProxyManagerPayload = {
 };
 
 function NginxProxyManagerServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const endpoint = String(plugin?.config.url ?? "");
   const { payload, failed } = useServicePluginPayload<NginxProxyManagerPayload>(service.id, endpoint, "nginx-proxy-manager");
   const summary = payload
     ? `${payload.proxyHosts.online}/${payload.proxyHosts.enabled} proxy hosts online · ${payload.proxyHosts.withSsl} SSL`
-    : failed ? "Nginx Proxy Manager unavailable" : "Loading Nginx Proxy Manager data…";
+    : failed ? t("Nginx Proxy Manager unavailable") : t("Loading Nginx Proxy Manager data…");
   if (plugin?.presentation === "summary") {
     return <div className={`service-plugin-summary ${failed ? "service-plugin-summary--error" : ""}`}><ShieldCheck size={13} /><span>{summary}</span></div>;
   }
@@ -1605,6 +1626,7 @@ type SteamWishlistPayload = {
 };
 
 function SteamWishlistServicePlugin({ service }: { service: DashboardService }) {
+  const t = useTranslation();
   const plugin = service.plugin;
   const configKey = JSON.stringify(plugin?.config ?? {});
   const { payload, failed } = useServicePluginPayload<SteamWishlistPayload>(service.id, configKey, "steam-wishlist");
@@ -1614,16 +1636,16 @@ function SteamWishlistServicePlugin({ service }: { service: DashboardService }) 
       : payload.onSale > 0
         ? `No deals match your filter · ${payload.onSale} on sale`
         : `No wishlist deals right now · ${payload.totalWishlist} games checked`
-    : failed ? "Steam wishlist unavailable" : "Checking Steam wishlist…";
+    : failed ? t("Steam wishlist unavailable") : t("Checking Steam wishlist…");
 
   if (plugin?.presentation === "summary") {
     return <div className={`service-plugin-summary steam-deals-summary ${failed ? "service-plugin-summary--error" : ""}`}><BadgePercent size={13} /><span>{summary}</span></div>;
   }
 
   return (
-    <div className={`steam-deals-panel ${failed ? "steam-deals-panel--error" : ""}`} aria-label="Steam wishlist deals">
+    <div className={`steam-deals-panel ${failed ? "steam-deals-panel--error" : ""}`} aria-label={t("Steam wishlist deals")}>
       <header className="steam-deals-panel__header">
-        <span className="steam-deals-panel__title"><Gamepad2 size={15} /><strong>Wishlist deals</strong></span>
+        <span className="steam-deals-panel__title"><Gamepad2 size={15} /><strong>{t("Wishlist deals")}</strong></span>
         {payload?.highestDiscount ? <span className="steam-deals-panel__peak">up to −{payload.highestDiscount}%</span> : null}
       </header>
       {payload?.deals.length ? (
@@ -1644,7 +1666,7 @@ function SteamWishlistServicePlugin({ service }: { service: DashboardService }) 
               <span className="steam-deal-card__body">
                 <b title={deal.name}>{deal.name}</b>
                 <span className="steam-deal-card__price"><strong>{deal.finalPrice}</strong><s>{deal.originalPrice}</s></span>
-                {deal.reviewPercent ? <small title={deal.reviewLabel}>{deal.reviewPercent}% positive</small> : <small>View on Steam</small>}
+                {deal.reviewPercent ? <small title={deal.reviewLabel}>{deal.reviewPercent}% positive</small> : <small>{t("View on Steam")}</small>}
               </span>
             </a>
           ))}
@@ -1652,7 +1674,7 @@ function SteamWishlistServicePlugin({ service }: { service: DashboardService }) 
       ) : (
         <div className="steam-deals-panel__state">
           <BadgePercent size={16} />
-          <span><strong>{failed ? "Wishlist unavailable" : payload ? "No matching deals" : "Finding your best deals…"}</strong><small>{summary}</small></span>
+          <span><strong>{failed ? t("Wishlist unavailable") : payload ? t("No matching deals") : t("Finding your best deals…")}</strong><small>{summary}</small></span>
         </div>
       )}
       {payload ? <small className="steam-deals-panel__footer">Showing {payload.shown} of {payload.matching} matching deals · {payload.onSale} on sale · {payload.totalWishlist} on wishlist{payload.truncated ? " · first 500 checked" : ""}</small> : null}
@@ -1661,6 +1683,7 @@ function SteamWishlistServicePlugin({ service }: { service: DashboardService }) 
 }
 
 function BeszelWidget({ widget }: { widget: DashboardWidget }) {
+  const t = useTranslation();
   const endpoint = String(widget.config.url ?? "");
   const systemId = String(widget.config.systemId ?? "");
   const label = String(widget.config.label ?? "Beszel");
@@ -1681,10 +1704,10 @@ function BeszelWidget({ widget }: { widget: DashboardWidget }) {
     <article className="beszel-widget glass-panel">
       <header>
         <span className="custom-widget-icon"><Activity size={18} /></span>
-        <span><small>{label}</small><strong>{payload?.mode === "system" ? payload.system.name : "System overview"}</strong></span>
+        <span><small>{label}</small><strong>{payload?.mode === "system" ? payload.system.name : t("System overview")}</strong></span>
       </header>
-      {failed ? <p className="beszel-widget__state">Beszel unavailable</p> : null}
-      {!failed && !payload ? <p className="beszel-widget__state">Loading metrics…</p> : null}
+      {failed ? <p className="beszel-widget__state">{t("Beszel unavailable")}</p> : null}
+      {!failed && !payload ? <p className="beszel-widget__state">{t("Loading metrics…")}</p> : null}
       {metrics.length > 0 ? (
         <div className="beszel-widget__metrics">
           {metrics.map(([metric, value]) => <span key={metric}><small>{metric}</small><strong>{value}</strong></span>)}
@@ -1810,18 +1833,19 @@ function ServerHealthTrend({
 }
 
 function SystemResourcesWidget({ widget }: { widget: DashboardWidget }) {
+  const t = useTranslation();
   const { payload, failed } = useSystemResources(widget);
 
   return (
     <div className={`system-resource-widget${failed ? " system-resource-widget--error" : ""}`} data-widget-type="system-resources" aria-live="polite">
       <span className="system-resource-widget__identity">
         <ServerCog size={19} aria-hidden="true" />
-        <span><small>This server</small><strong>{failed ? "Unavailable" : payload ? formatUptime(payload.uptimeSeconds) : "Loading…"}</strong></span>
+        <span><small>{t("This server")}</small><strong>{failed ? t("Unavailable") : payload ? formatUptime(payload.uptimeSeconds) : t("Loading…")}</strong></span>
       </span>
       <span className="system-resource-widget__metrics">
-        <SystemResourceMetric icon={<Cpu size={13} />} label="CPU" value={payload?.cpu.usedPercent} title={payload ? `${payload.cpu.cores} CPU cores` : "CPU usage"} />
-        <SystemResourceMetric icon={<MemoryStick size={13} />} label="RAM" value={payload?.memory.usedPercent} title={payload ? `${byteSize(payload.memory.usedBytes)} of ${byteSize(payload.memory.totalBytes)} used` : "Memory usage"} />
-        <SystemResourceMetric icon={<HardDrive size={13} />} label="Disk" value={payload?.disk.totalBytes ? payload.disk.usedPercent : undefined} title={payload?.disk.totalBytes ? `${byteSize(payload.disk.usedBytes)} of ${byteSize(payload.disk.totalBytes)} used` : "Disk usage unavailable"} />
+        <SystemResourceMetric icon={<Cpu size={13} />} label="CPU" value={payload?.cpu.usedPercent} title={payload ? `${payload.cpu.cores} CPU cores` : t("CPU usage")} />
+        <SystemResourceMetric icon={<MemoryStick size={13} />} label="RAM" value={payload?.memory.usedPercent} title={payload ? `${byteSize(payload.memory.usedBytes)} of ${byteSize(payload.memory.totalBytes)} used` : t("Memory usage")} />
+        <SystemResourceMetric icon={<HardDrive size={13} />} label={t("Disk")} value={payload?.disk.totalBytes ? payload.disk.usedPercent : undefined} title={payload?.disk.totalBytes ? `${byteSize(payload.disk.usedBytes)} of ${byteSize(payload.disk.totalBytes)} used` : t("Disk usage unavailable")} />
       </span>
     </div>
   );
@@ -1847,27 +1871,28 @@ function ServerHealthFact({
 }
 
 function ServerHealthWidget({ widget }: { widget: DashboardWidget }) {
+  const t = useTranslation();
   const { payload, failed } = useSystemResources(widget, true);
   const available = Boolean(payload && !failed);
   return (
     <section className={`server-health-card glass-panel${failed ? " server-health-card--error" : ""}`} data-widget-type="server-health" aria-live="polite">
       <header className="server-health-card__header">
         <span className="server-health-card__icon"><ServerCog size={22} /></span>
-        <span><small>Your server at a glance</small><h2>Server health</h2></span>
+        <span><small>{t("Your server at a glance")}</small><h2>{t("Server health")}</h2></span>
         <span className={`server-health-card__state${available ? " server-health-card__state--online" : ""}`}>
-          <i />{failed ? "Unavailable" : payload ? "Online" : "Loading"}
+          <i />{failed ? t("Unavailable") : payload ? t("Online") : t("Loading")}
         </span>
       </header>
       {payload ? (
         <div className="server-health-card__charts">
           <ServerHealthTrend payload={payload} metric="cpuUsedPercent" label="CPU" value={payload.cpu.usedPercent} detail={`${payload.cpu.cores} logical cores${payload.loadAverage ? ` · load ${payload.loadAverage.oneMinute.toFixed(2)}` : ""}`} icon={<Cpu size={14} />} />
-          <ServerHealthTrend payload={payload} metric="memoryUsedPercent" label="Memory" value={payload.memory.usedPercent} detail={`${byteSize(payload.memory.usedBytes)} of ${byteSize(payload.memory.totalBytes)}`} icon={<MemoryStick size={14} />} />
+          <ServerHealthTrend payload={payload} metric="memoryUsedPercent" label={t("Memory")} value={payload.memory.usedPercent} detail={`${byteSize(payload.memory.usedBytes)} of ${byteSize(payload.memory.totalBytes)}`} icon={<MemoryStick size={14} />} />
         </div>
-      ) : <div className="server-health-card__loading"><Activity size={24} aria-hidden="true" /><span>{failed ? "System data is unavailable" : "Loading system data…"}</span></div>}
+      ) : <div className="server-health-card__loading"><Activity size={24} aria-hidden="true" /><span>{failed ? t("System data is unavailable") : t("Loading system data…")}</span></div>}
       <div className="server-health-card__metrics">
-        <ServerHealthFact icon={<HardDrive size={16} />} label="Disk" value={payload?.disk.totalBytes ? percent(payload.disk.usedPercent) : "—"} detail={payload?.disk.totalBytes ? `${byteSize(payload.disk.usedBytes)} / ${byteSize(payload.disk.totalBytes)}` : "Unavailable"} />
-        <ServerHealthFact icon={<Clock3 size={16} />} label="Uptime" value={payload ? formatUptime(payload.uptimeSeconds).replace(/^Up /, "") : "—"} detail="Since last reboot" />
-        <ServerHealthFact icon={<Container size={16} />} label="Containers" value={payload?.containers ? String(payload.containers.total) : "—"} detail={payload?.containers ? `${payload.containers.running} running` : "Choose Docker source"} />
+        <ServerHealthFact icon={<HardDrive size={16} />} label={t("Disk")} value={payload?.disk.totalBytes ? percent(payload.disk.usedPercent) : "—"} detail={payload?.disk.totalBytes ? `${byteSize(payload.disk.usedBytes)} / ${byteSize(payload.disk.totalBytes)}` : t("Unavailable")} />
+        <ServerHealthFact icon={<Clock3 size={16} />} label={t("Uptime")} value={payload ? formatUptime(payload.uptimeSeconds).replace(/^Up /, "") : "—"} detail="Since last reboot" />
+        <ServerHealthFact icon={<Container size={16} />} label={t("Containers")} value={payload?.containers ? String(payload.containers.total) : "—"} detail={payload?.containers ? `${payload.containers.running} running` : t("Choose Docker source")} />
       </div>
     </section>
   );
@@ -1882,6 +1907,7 @@ function ServiceAvailabilityWidget({
   groups: DashboardGroup[];
   openInNewTab: boolean;
 }) {
+  const t = useTranslation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const summary = useMemo(() => summarizeServiceAvailability(groups), [groups]);
@@ -1897,9 +1923,9 @@ function ServiceAvailabilityWidget({
         ? "healthy"
         : "unknown";
   const statusText = summary.total === 0
-    ? "No checks"
+    ? t("No checks")
     : [
-      online ? `${online} online` : "",
+      online ? `${online} ${t("online")}` : "",
       summary.warning ? `${summary.warning} TLS due` : "",
       summary.unhealthy ? `${summary.unhealthy} down` : "",
       summary.checking ? `${summary.checking} checking` : "",
@@ -1936,30 +1962,30 @@ function ServiceAvailabilityWidget({
         onClick={() => setOpen((value) => !value)}
       >
         <Activity size={19} aria-hidden="true" />
-        <span className="service-availability-widget__copy"><small>Services</small><strong>{statusText}</strong></span>
+        <span className="service-availability-widget__copy"><small>{t("Services")}</small><strong>{statusText}</strong></span>
         <span className="service-availability-widget__mobile-count" aria-hidden="true">{mobileCount}</span>
         <ChevronDown className={open ? "is-open" : ""} size={14} aria-hidden="true" />
       </button>
 
       {open ? (
-        <section id={panelId} className="service-availability-panel glass-panel" role="dialog" aria-label="Service availability details">
+        <section id={panelId} className="service-availability-panel glass-panel" role="dialog" aria-label={t("Service availability details")}>
           <header>
-            <span><small>Service availability</small><strong>{attention > 0 ? `${attention} need attention` : summary.total > 0 ? "Everything looks good" : "No monitored services"}</strong></span>
+            <span><small>{t("Service availability")}</small><strong>{attention > 0 ? `${attention} need attention` : summary.total > 0 ? t("Everything looks good") : t("No monitored services")}</strong></span>
             <span>{summary.total} monitored</span>
           </header>
-          <div className="service-availability-panel__counts" aria-label="Status counts">
-            <span data-status="healthy"><strong>{online}</strong><small>Online</small></span>
-            <span data-status="unhealthy"><strong>{summary.unhealthy}</strong><small>Down</small></span>
-            <span data-status="checking"><strong>{summary.checking}</strong><small>Checking</small></span>
-            <span data-status="unknown"><strong>{summary.unknown}</strong><small>Unknown</small></span>
+          <div className="service-availability-panel__counts" aria-label={t("Status counts")}>
+            <span data-status="healthy"><strong>{online}</strong><small>{t("Online")}</small></span>
+            <span data-status="unhealthy"><strong>{summary.unhealthy}</strong><small>{t("Down")}</small></span>
+            <span data-status="checking"><strong>{summary.checking}</strong><small>{t("Checking")}</small></span>
+            <span data-status="unknown"><strong>{summary.unknown}</strong><small>{t("Unknown")}</small></span>
           </div>
           {summary.total === 0 ? (
-            <p className="service-availability-panel__empty"><strong>No status checks yet</strong><span>Enable a status indicator on a service to include it here.</span></p>
+            <p className="service-availability-panel__empty"><strong>{t("No status checks yet")}</strong><span>{t("Enable a status indicator on a service to include it here.")}</span></p>
           ) : summary.issues.length === 0 ? (
-            <p className="service-availability-panel__empty service-availability-panel__empty--healthy"><ShieldCheck size={18} /><strong>All monitored services are online</strong></p>
+            <p className="service-availability-panel__empty service-availability-panel__empty--healthy"><ShieldCheck size={18} /><strong>{t("All monitored services are online")}</strong></p>
           ) : (
             <div className="service-availability-panel__issues">
-              <small>Needs attention</small>
+              <small>{t("Needs attention")}</small>
               <div>
                 {summary.issues.map(({ groupName, service }) => (
                   <a
@@ -1970,7 +1996,7 @@ function ServiceAvailabilityWidget({
                     onClick={() => setOpen(false)}
                   >
                     <span className={`status-dot status-${service.status}`} aria-hidden="true" />
-                    <span><strong>{service.name}</strong><small>{groupName} · {statusLabel(service)}</small></span>
+                    <span><strong>{service.name}</strong><small>{groupName} · {statusLabel(service, t)}</small></span>
                     <ExternalLink size={14} aria-hidden="true" />
                   </a>
                 ))}
@@ -1990,6 +2016,7 @@ function ServiceHealthWidget({
   groups: DashboardGroup[];
   openInNewTab: boolean;
 }) {
+  const t = useTranslation();
   const summary = useMemo(() => summarizeServiceAvailability(groups), [groups]);
   const online = summary.healthy + summary.warning;
   const attention = summary.unhealthy + summary.warning + summary.checking + summary.unknown;
@@ -2005,19 +2032,19 @@ function ServiceHealthWidget({
     <section className={`service-health-card service-health-card--${tone} glass-panel`} data-widget-type="service-health">
       <header className="service-health-card__header">
         <span className="service-health-card__icon"><ShieldCheck size={22} /></span>
-        <span><small>Service overview</small><h2>Service health</h2></span>
-        <span className="service-health-card__state"><i />{summary.total ? `${online}/${summary.total} online` : "No checks"}</span>
+        <span><small>{t("Service overview")}</small><h2>{t("Service health")}</h2></span>
+        <span className="service-health-card__state"><i />{summary.total ? `${online}/${summary.total} ${t("online")}` : t("No checks")}</span>
       </header>
-      <div className="service-health-card__counts" aria-label="Service health totals">
-        <span data-status="healthy"><strong>{online}</strong><small>Online</small></span>
-        <span data-status="unhealthy"><strong>{summary.unhealthy}</strong><small>Down</small></span>
-        <span data-status="checking"><strong>{summary.checking}</strong><small>Checking</small></span>
-        <span data-status="unknown"><strong>{summary.unknown}</strong><small>Unknown</small></span>
+      <div className="service-health-card__counts" aria-label={t("Service health totals")}>
+        <span data-status="healthy"><strong>{online}</strong><small>{t("Online")}</small></span>
+        <span data-status="unhealthy"><strong>{summary.unhealthy}</strong><small>{t("Down")}</small></span>
+        <span data-status="checking"><strong>{summary.checking}</strong><small>{t("Checking")}</small></span>
+        <span data-status="unknown"><strong>{summary.unknown}</strong><small>{t("Unknown")}</small></span>
       </div>
       {summary.total === 0 ? (
-        <p className="service-health-card__empty"><strong>No monitored services</strong><span>Enable a status indicator on a service to include it here.</span></p>
+        <p className="service-health-card__empty"><strong>{t("No monitored services")}</strong><span>{t("Enable a status indicator on a service to include it here.")}</span></p>
       ) : summary.issues.length === 0 ? (
-        <p className="service-health-card__empty service-health-card__empty--healthy"><ShieldCheck size={19} /><strong>All monitored services are online</strong></p>
+        <p className="service-health-card__empty service-health-card__empty--healthy"><ShieldCheck size={19} /><strong>{t("All monitored services are online")}</strong></p>
       ) : (
         <div className="service-health-card__issues">
           <small>{attention} {attention === 1 ? "service needs" : "services need"} attention</small>
@@ -2030,7 +2057,7 @@ function ServiceHealthWidget({
                 rel={openInNewTab ? "noreferrer" : undefined}
               >
                 <span className={`status-dot status-${service.status}`} aria-hidden="true" />
-                <span><strong>{service.name}</strong><small>{groupName} · {statusLabel(service)}</small></span>
+                <span><strong>{service.name}</strong><small>{groupName} · {statusLabel(service, t)}</small></span>
                 <ExternalLink size={14} aria-hidden="true" />
               </a>
             ))}
@@ -2075,6 +2102,7 @@ function mediaPlayMethodLabel(session: MediaActivityDisplaySession): string {
 }
 
 function MediaActivityWidget({ widget, groups }: { widget: DashboardWidget; groups: DashboardGroup[] }) {
+  const t = useTranslation();
   const configuredIds = Array.isArray(widget.config.serviceIds)
     ? widget.config.serviceIds.filter((value): value is string => typeof value === "string")
     : [];
@@ -2107,7 +2135,7 @@ function MediaActivityWidget({ widget, groups }: { widget: DashboardWidget; grou
     const load = async () => {
       const results = await Promise.allSettled(services.map(async (service) => {
         const response = await fetch(`/api/services/${encodeURIComponent(service.id)}/plugin`);
-        if (!response.ok) throw new Error("Media service unavailable");
+        if (!response.ok) throw new Error(t("Media service unavailable"));
         const payload = await response.json() as MediaPluginPayload;
         return { service, payload };
       }));
@@ -2136,7 +2164,7 @@ function MediaActivityWidget({ widget, groups }: { widget: DashboardWidget; grou
   const visibleSessions = [...sessions]
     .sort((left, right) => Number(left.state === "paused") - Number(right.state === "paused"))
     .slice(0, maximum);
-  const label = typeof widget.config.label === "string" && widget.config.label.trim() ? widget.config.label.trim() : "Now playing";
+  const label = typeof widget.config.label === "string" && widget.config.label.trim() ? widget.config.label.trim() : t("Now playing");
   const showArtwork = widget.config.showArtwork !== false;
   const missingSelection = configuredIds.length === 0;
   const allFailed = loaded && services.length > 0 && failedSources === services.length;
@@ -2146,19 +2174,19 @@ function MediaActivityWidget({ widget, groups }: { widget: DashboardWidget; grou
     <section className={`media-activity-card glass-panel${allFailed ? " media-activity-card--error" : ""}`} data-widget-type="media-activity" aria-live="polite">
       <header className="media-activity-card__header">
         <span className="media-activity-card__icon"><Clapperboard size={22} /></span>
-        <span><small>Media overview</small><h2>{label}</h2></span>
-        <span className="media-activity-card__state"><i />{loaded ? `${totalActive} active` : "Loading"}</span>
+        <span><small>{t("Media overview")}</small><h2>{label}</h2></span>
+        <span className="media-activity-card__state"><i />{loaded ? `${totalActive} active` : t("Loading")}</span>
       </header>
       {!loaded ? (
-        <p className="media-activity-card__empty"><strong>Loading media activity…</strong><span>Checking the selected Jellyfin and Plex services.</span></p>
+        <p className="media-activity-card__empty"><strong>{t("Loading media activity…")}</strong><span>{t("Checking the selected Jellyfin and Plex services.")}</span></p>
       ) : missingSelection ? (
-        <p className="media-activity-card__empty"><strong>Choose a media service</strong><span>Select one or more Jellyfin or Plex services in this widget’s settings.</span></p>
+        <p className="media-activity-card__empty"><strong>{t("Choose a media service")}</strong><span>Select one or more Jellyfin or Plex services in this widget’s settings.</span></p>
       ) : services.length === 0 ? (
-        <p className="media-activity-card__empty"><strong>Media sources unavailable</strong><span>The selected services are hidden, disabled or no longer exist.</span></p>
+        <p className="media-activity-card__empty"><strong>{t("Media sources unavailable")}</strong><span>{t("The selected services are hidden, disabled or no longer exist.")}</span></p>
       ) : allFailed ? (
-        <p className="media-activity-card__empty"><strong>Could not load media activity</strong><span>Check the selected service plugins and their stored credentials.</span></p>
+        <p className="media-activity-card__empty"><strong>{t("Could not load media activity")}</strong><span>{t("Check the selected service plugins and their stored credentials.")}</span></p>
       ) : visibleSessions.length === 0 ? (
-        <p className="media-activity-card__empty"><strong>Nothing is playing</strong><span>The selected media servers are online and ready.</span></p>
+        <p className="media-activity-card__empty"><strong>{t("Nothing is playing")}</strong><span>{t("The selected media servers are online and ready.")}</span></p>
       ) : (
         <div className="media-activity-card__sessions">
           {visibleSessions.map((session) => {
@@ -2226,8 +2254,9 @@ function NetworkTrafficSparkline({
   samples: MikrotikPayload["traffic"]["samples"];
   series: "downloadBitsPerSecond" | "uploadBitsPerSecond";
 }) {
+  const t = useTranslation();
   const points = networkTrendPoints(samples, series);
-  const label = series === "downloadBitsPerSecond" ? "Download rate history" : "Upload rate history";
+  const label = series === "downloadBitsPerSecond" ? t("Download rate history") : t("Upload rate history");
   return (
     <svg viewBox="0 0 176 50" role="img" aria-label={`${label}, collected during the current Dashcenter run`}>
       <path d="M0 44 H176 M0 26 H176 M0 8 H176" className="network-traffic-card__chart-grid" />
@@ -2247,11 +2276,12 @@ function NetworkTrafficShell({
   error?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useTranslation();
   return (
     <section className={`network-traffic-card glass-panel${error ? " network-traffic-card--error" : ""}`} data-widget-type="network-traffic" aria-live="polite">
       <header className="network-traffic-card__header">
         <span className="network-traffic-card__icon"><Network size={22} /></span>
-        <span><small>MikroTik router</small><h2>{label}</h2></span>
+        <span><small>{t("MikroTik router")}</small><h2>{label}</h2></span>
         <span className="network-traffic-card__state"><i />{status}</span>
       </header>
       {children}
@@ -2266,21 +2296,22 @@ function ConnectedNetworkTrafficWidget({
   widget: DashboardWidget;
   service: DashboardService;
 }) {
-  const label = typeof widget.config.label === "string" && widget.config.label.trim() ? widget.config.label.trim() : "Network";
+  const t = useTranslation();
+  const label = typeof widget.config.label === "string" && widget.config.label.trim() ? widget.config.label.trim() : t("Network");
   const endpoint = String(service.plugin?.config.url ?? "");
   const { payload, failed } = useServicePluginPayload<MikrotikPayload>(service.id, endpoint, "mikrotik-network-traffic");
   const traffic = payload?.traffic;
   const status = failed
-    ? "Unavailable"
+    ? t("Unavailable")
     : !payload
-      ? "Loading"
+      ? t("Loading")
       : traffic?.status === "ready"
-        ? traffic.running ? "Live" : "Interface down"
+        ? traffic.running ? t("Live") : t("Interface down")
         : traffic?.status === "warming-up"
-          ? "Collecting"
+          ? t("Collecting")
           : traffic?.status === "unavailable"
-            ? "Unavailable"
-            : "Setup needed";
+            ? t("Unavailable")
+            : t("Setup needed");
 
   if (!payload || !traffic || failed || traffic.status !== "ready") {
     const state = failed
@@ -2305,17 +2336,17 @@ function ConnectedNetworkTrafficWidget({
       <div className="network-traffic-card__source"><span>{service.name}</span><strong>{traffic.interfaceName}{traffic.interfaceType ? ` · ${traffic.interfaceType}` : ""}</strong></div>
       <div className="network-traffic-card__metrics">
         <article className="network-traffic-card__metric">
-          <span><Download size={15} /><small>WAN down</small></span>
+          <span><Download size={15} /><small>{t("WAN down")}</small></span>
           <NetworkTrafficSparkline samples={traffic.samples} series="downloadBitsPerSecond" />
           <strong>{bitRate(traffic.downloadBitsPerSecond)}</strong>
         </article>
         <article className="network-traffic-card__metric">
-          <span><Upload size={15} /><small>WAN up</small></span>
+          <span><Upload size={15} /><small>{t("WAN up")}</small></span>
           <NetworkTrafficSparkline samples={traffic.samples} series="uploadBitsPerSecond" />
           <strong>{bitRate(traffic.uploadBitsPerSecond)}</strong>
         </article>
         <article className="network-traffic-card__metric network-traffic-card__metric--devices">
-          <span><Router size={15} /><small>Devices</small></span>
+          <span><Router size={15} /><small>{t("Devices")}</small></span>
           <i aria-hidden="true"><span style={{ width: `${payload.dhcp.leases ? Math.min(100, payload.dhcp.active / payload.dhcp.leases * 100) : 0}%` }} /></i>
           <strong>{payload.dhcp.active} / {payload.dhcp.leases}</strong>
         </article>
@@ -2326,7 +2357,8 @@ function ConnectedNetworkTrafficWidget({
 }
 
 function NetworkTrafficWidget({ widget, groups }: { widget: DashboardWidget; groups: DashboardGroup[] }) {
-  const label = typeof widget.config.label === "string" && widget.config.label.trim() ? widget.config.label.trim() : "Network";
+  const t = useTranslation();
+  const label = typeof widget.config.label === "string" && widget.config.label.trim() ? widget.config.label.trim() : t("Network");
   const serviceId = typeof widget.config.serviceId === "string" ? widget.config.serviceId : "";
   const service = groups.flatMap((group) => group.services).find((candidate) => (
     candidate.id === serviceId && candidate.visible && candidate.plugin?.enabled && candidate.plugin.type === "mikrotik"
@@ -2335,8 +2367,8 @@ function NetworkTrafficWidget({ widget, groups }: { widget: DashboardWidget; gro
   return (
     <NetworkTrafficShell label={label} status="Setup needed">
       <p className="network-traffic-card__empty">
-        <strong>{serviceId ? "MikroTik source unavailable" : "Choose a MikroTik service"}</strong>
-        <span>{serviceId ? "The selected service is hidden, disabled or no longer exists." : "Select a visible MikroTik service in this widget’s settings."}</span>
+        <strong>{serviceId ? t("MikroTik source unavailable") : t("Choose a MikroTik service")}</strong>
+        <span>{serviceId ? t("The selected service is hidden, disabled or no longer exists.") : "Select a visible MikroTik service in this widget’s settings."}</span>
       </p>
     </NetworkTrafficShell>
   );
@@ -2352,6 +2384,7 @@ export function DashboardView({
   previewMode = "desktop",
   editor,
 }: DashboardViewProps) {
+  const t = useTranslation();
   const { settings } = data;
   const editing = Boolean(editor?.active);
   const workspace = mode === "workspace";
@@ -2512,7 +2545,7 @@ export function DashboardView({
   const selectedWidget = selectedLayoutItem?.kind === "widget"
     ? data.widgets.find((widget) => widget.id === selectedLayoutItem.referenceId)
     : undefined;
-  const selectedName = selectedGroup?.name ?? (selectedWidget ? dashboardWidgetName(selectedWidget) : "Board item");
+  const selectedName = selectedGroup?.name ?? (selectedWidget ? dashboardWidgetName(selectedWidget, t) : t("Board item"));
   const selectedWidth = selectedLayoutItem ? normalizeGridColumnSpan(selectedLayoutItem.columnSpan, boardColumnCount) : 1;
   const selectedStart = selectedLayoutItem ? normalizeGridColumnStart(selectedLayoutItem.columnStart, boardColumnCount, selectedWidth) : 0;
   const selectedHeight = selectedLayoutItem ? normalizeGridRowSpan(selectedLayoutItem.rowSpan) : 0;
@@ -2656,7 +2689,7 @@ export function DashboardView({
         </DashboardGridItemFrame>
       );
     }
-    const label = group?.name ?? (widget ? dashboardWidgetName(widget) : "Board item");
+    const label = group?.name ?? (widget ? dashboardWidgetName(widget, t) : t("Board item"));
     return (
       <EditableDashboardGridItem
         key={item.id}
@@ -2690,7 +2723,7 @@ export function DashboardView({
   ) : (
     <section className="empty-search glass-panel">
       <Search size={24} />
-      <h2>No matching services</h2>
+      <h2>{t("No matching services")}</h2>
       <p>Press Enter to search the web for “{query}”.</p>
     </section>
   );
@@ -2725,7 +2758,7 @@ export function DashboardView({
         </div>
 
         {headerWidgets.length > 0 ? (
-          <div className="topbar-modules" aria-label="Dashboard header widgets">
+          <div className="topbar-modules" aria-label={t("Dashboard header widgets")}>
             {headerWidgets.map((widget) => {
               if (widget.type === "search") {
                 return (
@@ -2742,7 +2775,7 @@ export function DashboardView({
                     }}
                   >
                     <Search size={18} aria-hidden="true" />
-                    <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search services…" aria-label="Search services" />
+                    <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search services…")} aria-label={t("Search services")} />
                     <span className="key-hint"><Command size={12} /> K</span>
                   </form>
                 );
@@ -2777,12 +2810,12 @@ export function DashboardView({
         ) : null}
 
         <div className="topbar-tools">
-          <button className="icon-button" type="button" onClick={refresh} title="Refresh service status" aria-label="Refresh service status">
+          <button className="icon-button" type="button" onClick={refresh} title={t("Refresh service status")} aria-label={t("Refresh service status")}>
             <RefreshCw size={18} className={refreshing ? "is-spinning" : ""} />
           </button>
-          <button className="edit-button settings-button" type="button" onClick={onOpenSettings} aria-label="Dashboard settings" title="Dashboard settings">
+          <button className="edit-button settings-button" type="button" onClick={onOpenSettings} aria-label={t("Dashboard settings")} title={t("Dashboard settings")}>
             <Settings2 size={17} />
-            <span>Settings</span>
+            <span>{t("Settings")}</span>
           </button>
         </div>
       </header>
@@ -2794,7 +2827,7 @@ export function DashboardView({
             <div className="dashboard-editor-preview-surface">
               <div className="dashboard-editor-header-preview" aria-hidden="true">
                 <span className="dashboard-editor-header-preview__brand"><DashcenterMark size={31} /><strong>{settings.title || "Dashcenter"}</strong></span>
-                {showSearch ? <span className="dashboard-editor-header-preview__search"><Search size={15} /> Search services…</span> : null}
+                {showSearch ? <span className="dashboard-editor-header-preview__search"><Search size={15} /> {t("Search services…")}</span> : null}
                 <span className="dashboard-editor-header-preview__modules">
                   {Boolean(clockWidget?.enabled) ? <span><CalendarDays size={14} /> {clockFormatter.format(now)}</span> : null}
                   {showWeather ? <span><CloudSun size={15} /> {weather ? `${Math.round(weather.temperature)}°C` : weatherLabel}</span> : null}
@@ -2804,50 +2837,50 @@ export function DashboardView({
             </div>
           </section>
 
-          <aside className="dashboard-workspace-inspector" aria-label="Dashboard layout inspector">
-            <nav className="dashboard-workspace-inspector__tabs" aria-label="Inspector mode">
-              <button type="button" className={inspectorTab === "add" ? "is-active" : ""} onClick={() => setInspectorTab("add")}>Add</button>
-              <button type="button" className={inspectorTab === "selected" ? "is-active" : ""} onClick={() => setInspectorTab("selected")}>Selected</button>
+          <aside className="dashboard-workspace-inspector" aria-label={t("Dashboard layout inspector")}>
+            <nav className="dashboard-workspace-inspector__tabs" aria-label={t("Inspector mode")}>
+              <button type="button" className={inspectorTab === "add" ? "is-active" : ""} onClick={() => setInspectorTab("add")}>{t("Add")}</button>
+              <button type="button" className={inspectorTab === "selected" ? "is-active" : ""} onClick={() => setInspectorTab("selected")}>{t("Selected")}</button>
             </nav>
 
             {inspectorTab === "add" ? (
               <div className="dashboard-workspace-library">
                 <header>
                   <Blocks size={18} />
-                  <span><strong>Dashboard modules</strong><small>Select an existing module or open its owning settings.</small></span>
+                  <span><strong>{t("Dashboard modules")}</strong><small>{t("Select an existing module or open its owning settings.")}</small></span>
                 </header>
                 <section>
-                  <h3>Dashboard widgets</h3>
+                  <h3>{t("Dashboard widgets")}</h3>
                   {contentWidgets.map((widget) => (
                     <button key={widget.id} type="button" onClick={() => selectReference("widget", widget.id)}>
-                      <span><strong>{dashboardWidgetName(widget)}</strong><small>Dashboard widget</small></span>
-                      <span>Select</span>
+                      <span><strong>{dashboardWidgetName(widget, t)}</strong><small>{t("Dashboard widget")}</small></span>
+                      <span>{t("Select")}</span>
                     </button>
                   ))}
-                  <button className="dashboard-workspace-library__manage" type="button" onClick={onManageWidgets ?? onOpenSettings}>Manage widgets</button>
+                  <button className="dashboard-workspace-library__manage" type="button" onClick={onManageWidgets ?? onOpenSettings}>{t("Manage widgets")}</button>
                 </section>
                 <section>
-                  <h3>Service groups</h3>
+                  <h3>{t("Service groups")}</h3>
                   {visibleGroups.map((group) => (
                     <button key={group.id} type="button" onClick={() => selectReference("group", group.id)}>
                       <span><strong>{group.name}</strong><small>{group.services.length} services</small></span>
-                      <span>Select</span>
+                      <span>{t("Select")}</span>
                     </button>
                   ))}
-                  <button className="dashboard-workspace-library__manage" type="button" onClick={onManageServices}>Manage services</button>
+                  <button className="dashboard-workspace-library__manage" type="button" onClick={onManageServices}>{t("Manage services")}</button>
                 </section>
-                <p className="dashboard-workspace-library__note">Topbar widgets are configured separately and never enter the dashboard grid.</p>
+                <p className="dashboard-workspace-library__note">{t("Topbar widgets are configured separately and never enter the dashboard grid.")}</p>
               </div>
             ) : (
               <div className="dashboard-workspace-selection">
                 <header>
                   <span className="dashboard-workspace-selection__icon"><LayoutGrid size={20} /></span>
-                  <span><strong>{selectedName}</strong><small>{selectedLayoutItem?.kind === "group" ? "Service group" : "Dashboard widget"}</small></span>
+                  <span><strong>{selectedName}</strong><small>{selectedLayoutItem?.kind === "group" ? t("Service group") : t("Dashboard widget")}</small></span>
                 </header>
-                {workspacePreviewOnly ? <p className="dashboard-workspace-selection__preview-note">Tablet and mobile are preview modes. Switch to Desktop to resize or change placement.</p> : null}
+                {workspacePreviewOnly ? <p className="dashboard-workspace-selection__preview-note">{t("Tablet and mobile are preview modes. Switch to Desktop to resize or change placement.")}</p> : null}
                 <fieldset className="dashboard-workspace-control">
-                  <legend>Board columns</legend>
-                  <div role="radiogroup" aria-label="Board columns">
+                  <legend>{t("Board columns")}</legend>
+                  <div role="radiogroup" aria-label={t("Board columns")}>
                     {Array.from({ length: 6 }, (_, index) => index + 1).map((columns) => (
                       <button key={columns} type="button" role="radio" aria-checked={settings.columns === columns} onClick={() => changeBoardColumns(columns)} disabled={editor.saving || workspacePreviewOnly}>{columns}</button>
                     ))}
@@ -2857,34 +2890,34 @@ export function DashboardView({
                   <>
                     <div className="dashboard-workspace-control-grid">
                       <fieldset className="dashboard-workspace-control">
-                        <legend>Width (columns)</legend>
-                        <div role="radiogroup" aria-label="Selected module width">
+                        <legend>{t("Width (columns)")}</legend>
+                        <div role="radiogroup" aria-label={t("Selected module width")}>
                           {Array.from({ length: Math.min(boardColumnCount, MAX_GRID_COLUMN_SPAN) }, (_, index) => index + 1).map((width) => (
                             <button key={width} type="button" role="radio" aria-checked={selectedWidth === width} onClick={() => changeSelectedLayout({ columnSpan: width, columnStart: normalizeGridColumnStart(selectedStart, boardColumnCount, width) })} disabled={editor.saving || workspacePreviewOnly}>{width}</button>
                           ))}
                         </div>
                       </fieldset>
                       <fieldset className="dashboard-workspace-control">
-                        <legend>Minimum height</legend>
-                        <div role="radiogroup" aria-label="Selected module minimum height">
+                        <legend>{t("Minimum height")}</legend>
+                        <div role="radiogroup" aria-label={t("Selected module minimum height")}>
                           {[AUTO_GRID_ROW_SPAN, 1, 2, 3].map((height) => (
-                            <button key={height} type="button" role="radio" aria-checked={selectedHeight === height} onClick={() => changeSelectedLayout({ rowSpan: height })} disabled={editor.saving || workspacePreviewOnly}>{height || "Auto"}</button>
+                            <button key={height} type="button" role="radio" aria-checked={selectedHeight === height} onClick={() => changeSelectedLayout({ rowSpan: height })} disabled={editor.saving || workspacePreviewOnly}>{height || t("Auto")}</button>
                           ))}
                         </div>
                       </fieldset>
                     </div>
                     <fieldset className="dashboard-workspace-control">
-                      <legend>Start column</legend>
-                      <div role="radiogroup" aria-label="Selected module start column">
+                      <legend>{t("Start column")}</legend>
+                      <div role="radiogroup" aria-label={t("Selected module start column")}>
                         {[AUTO_GRID_COLUMN_START, ...Array.from({ length: Math.max(1, boardColumnCount - selectedWidth + 1) }, (_, index) => index + 1)].map((start) => (
-                          <button key={start} type="button" role="radio" aria-checked={selectedStart === start} onClick={() => changeSelectedLayout({ columnStart: start })} disabled={editor.saving || workspacePreviewOnly}>{start || "Auto"}</button>
+                          <button key={start} type="button" role="radio" aria-checked={selectedStart === start} onClick={() => changeSelectedLayout({ columnStart: start })} disabled={editor.saving || workspacePreviewOnly}>{start || t("Auto")}</button>
                         ))}
                       </div>
                     </fieldset>
                     {selectedGroup ? (
                       <fieldset className="dashboard-workspace-control">
-                        <legend>Service flow</legend>
-                        <div role="radiogroup" aria-label="Service group direction">
+                        <legend>{t("Service flow")}</legend>
+                        <div role="radiogroup" aria-label={t("Service group direction")}>
                           {([
                             { value: "horizontal", label: "Horizontal" },
                             { value: "vertical", label: "Vertical" },
@@ -2895,10 +2928,10 @@ export function DashboardView({
                       </fieldset>
                     ) : null}
                     <div className="dashboard-workspace-selection__move">
-                      <button type="button" onClick={() => moveSelected(-1)} disabled={editor.saving || dashboardLayout[0]?.id === selectedLayoutItem.id}><ArrowUp size={16} /> Move earlier</button>
-                      <button type="button" onClick={() => moveSelected(1)} disabled={editor.saving || dashboardLayout[dashboardLayout.length - 1]?.id === selectedLayoutItem.id}><ArrowDown size={16} /> Move later</button>
+                      <button type="button" onClick={() => moveSelected(-1)} disabled={editor.saving || dashboardLayout[0]?.id === selectedLayoutItem.id}><ArrowUp size={16} /> {t("Move earlier")}</button>
+                      <button type="button" onClick={() => moveSelected(1)} disabled={editor.saving || dashboardLayout[dashboardLayout.length - 1]?.id === selectedLayoutItem.id}><ArrowDown size={16} /> {t("Move later")}</button>
                     </div>
-                    <button className="dashboard-workspace-selection__reset" type="button" onClick={resetSelectedPlacement} disabled={editor.saving || workspacePreviewOnly}><RotateCcw size={16} /> Reset placement</button>
+                    <button className="dashboard-workspace-selection__reset" type="button" onClick={resetSelectedPlacement} disabled={editor.saving || workspacePreviewOnly}><RotateCcw size={16} /> {t("Reset placement")}</button>
                   </>
                 ) : null}
                 {editor.error ? <p className="dashboard-workspace-selection__error" role="alert">{editor.error}</p> : null}

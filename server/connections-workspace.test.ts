@@ -20,7 +20,7 @@ test("Connections is the infrastructure workspace and keeps Homepage as a migrat
 test("Connections keeps Docker list, detail, loading and confirmation states in one bounded workspace", () => {
   assert.match(connectionsSource, /admin-connections-workspace--\$\{mobileView\}/);
   assert.match(connectionsSource, /admin-connections-list-pane/);
-  assert.match(connectionsSource, /aria-label="Connection details"/);
+  assert.match(connectionsSource, /aria-label=\{t\("Connection details"\)\}/);
   assert.match(connectionsSource, /activeTask === "testing"/);
   assert.match(connectionsSource, /activeTask === "discovering"/);
   assert.match(connectionsSource, /<ConfirmDialog[\s\S]*Delete connection/);

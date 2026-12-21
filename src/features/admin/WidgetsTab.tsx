@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -76,13 +77,14 @@ const catalogGroups = [
   },
 ];
 
-function widgetTitle(widget: DashboardWidget): string {
-  if (widget.type !== "custom-api" && widget.type !== "calendar-agenda" && widget.type !== "feed-reader" && widget.type !== "media-activity" && widget.type !== "network-traffic" && widget.type !== "beszel") return widgetMeta[widget.type].title;
+function widgetTitle(widget: DashboardWidget, t: (key: string) => string = (key) => key): string {
+  if (widget.type !== "custom-api" && widget.type !== "calendar-agenda" && widget.type !== "feed-reader" && widget.type !== "media-activity" && widget.type !== "network-traffic" && widget.type !== "beszel") return t(widgetMeta[widget.type].title);
   const label = widget.config.label;
-  return typeof label === "string" && label.trim() ? label.trim() : widgetMeta[widget.type].title;
+  return typeof label === "string" && label.trim() ? label.trim() : t(widgetMeta[widget.type].title);
 }
 
 export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
+  const t = useTranslation();
   const orderedWidgets = useMemo(() => orderDashboardWidgets(data.widgets), [data.widgets]);
   const [selectedId, setSelectedId] = useState(orderedWidgets[0]?.id ?? "");
   const [configDraft, setConfigDraft] = useState<Record<string, unknown>>(orderedWidgets[0]?.config ?? {});
@@ -247,7 +249,7 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
   async function toggleWidget(widget: DashboardWidget, enabled: boolean) {
     await commitWidgets(
       data.widgets.map((item) => item.id === widget.id ? { ...item, enabled } : item),
-      `${widgetTitle(widget)} ${enabled ? "enabled" : "disabled"}`,
+      `${widgetTitle(widget, t)} ${enabled ? "enabled" : "disabled"}`,
     );
   }
 
@@ -427,7 +429,7 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
 
   async function moveSelected(direction: -1 | 1) {
     if (!selected) return;
-    await commitWidgets(moveDashboardWidget(data.widgets, selected.id, direction), "Widget order updated");
+    await commitWidgets(moveDashboardWidget(data.widgets, selected.id, direction), t("Widget order updated"));
   }
 
   async function deleteSelected() {
@@ -452,12 +454,12 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
           <button type="button" className="admin-widget-card__select" onClick={() => choose(widget)} aria-pressed={selected?.id === widget.id}>
             <span className="admin-widget-card__icon"><Icon size={20} /></span>
           </button>
-          <Switch checked={widget.enabled} onChange={(enabled) => void toggleWidget(widget, enabled)} label={`${widgetTitle(widget)} widget`} disabled={busy} />
+          <Switch checked={widget.enabled} onChange={(enabled) => void toggleWidget(widget, enabled)} label={`${widgetTitle(widget, t)} widget`} disabled={busy} />
         </div>
-        <button type="button" className="admin-widget-card__body" onClick={() => choose(widget)} aria-label={`Configure ${widgetTitle(widget)}`}>
-          <strong>{widgetTitle(widget)}</strong>
-          <p>{meta.description}</p>
-          <span className="admin-widget-card__configure"><SlidersHorizontal size={14} /> Configure</span>
+        <button type="button" className="admin-widget-card__body" onClick={() => choose(widget)} aria-label={`${t("Configure widget")} · ${widgetTitle(widget, t)}`}>
+          <strong>{widgetTitle(widget, t)}</strong>
+          <p>{t(meta.description)}</p>
+          <span className="admin-widget-card__configure"><SlidersHorizontal size={14} /> {t("Configure")}</span>
         </button>
       </article>
     );
@@ -466,22 +468,22 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
   return (
     <div className="admin-widgets-workspace">
       <header className="admin-widgets-workspace__topbar">
-        <span><h1>Widgets</h1><small>Configure information in the top bar and on the dashboard.</small></span>
+        <span><h1>{t("Widgets")}</h1><small>{t("Configure information in the top bar and on the dashboard.")}</small></span>
         <Button variant={showCatalog ? "secondary" : "primary"} onClick={() => setShowCatalog((visible) => !visible)} disabled={busy}>
           {showCatalog ? <X size={16} /> : <Plus size={16} />}
-          {showCatalog ? "Close catalog" : "Add widget"}
+          {showCatalog ? t("Close catalog") : t("Add widget")}
         </Button>
       </header>
 
       <div className="admin-widgets-content">
-      <p className="admin-widgets-note">Native provider plugins now belong to Services. Use this workspace for top bar and dashboard widgets.</p>
+      <p className="admin-widgets-note">{t("Native provider plugins now belong to Services. Use this workspace for top bar and dashboard widgets.")}</p>
       {showCatalog ? (
-        <section className="admin-widget-catalog" aria-label="Widget catalog">
-          <header><span><small>Widget catalog</small><strong>Choose where it belongs</strong></span><p>Top bar widgets stay compact. Dashboard widgets have room for richer visual cards.</p></header>
+        <section className="admin-widget-catalog" aria-label={t("Widget catalog")}>
+          <header><span><small>{t("Widget catalog")}</small><strong>{t("Choose where it belongs")}</strong></span><p>{t("Top bar widgets stay compact. Dashboard widgets have room for richer visual cards.")}</p></header>
           <div className="admin-widget-catalog__groups">
             {catalogGroups.map((group) => (
               <section className="admin-widget-catalog__group" key={group.placement}>
-                <header><span><small>{group.eyebrow}</small><strong>{group.title}</strong></span><p>{group.description}</p></header>
+                <header><span><small>{t(group.eyebrow)}</small><strong>{t(group.title)}</strong></span><p>{t(group.description)}</p></header>
                 <div className="admin-widget-catalog__grid">
                   {widgetTypes.filter((type) => dashboardWidgetPlacement(type) === group.placement).map((type) => {
                     const meta = widgetMeta[type];
@@ -490,8 +492,8 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
                     return (
                       <button key={type} type="button" onClick={() => void addWidget(type)} disabled={busy || alreadyAdded}>
                         <span><Icon size={19} /></span>
-                        <span><strong>{meta.title}</strong><small>{alreadyAdded ? "Already added" : meta.description}</small></span>
-                        {alreadyAdded ? <span className="admin-widget-catalog__added">Added</span> : <Plus size={16} />}
+                        <span><strong>{t(meta.title)}</strong><small>{alreadyAdded ? t("Already added") : t(meta.description)}</small></span>
+                        {alreadyAdded ? <span className="admin-widget-catalog__added">{t("Added")}</span> : <Plus size={16} />}
                       </button>
                     );
                   })}
@@ -509,14 +511,14 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
             return (
               <section className="admin-widget-section" key={group.placement} aria-labelledby={`widget-section-${group.placement}`}>
                 <header>
-                  <span><small>{group.eyebrow}</small><strong id={`widget-section-${group.placement}`}>{group.title}</strong></span>
+                  <span><small>{t(group.eyebrow)}</small><strong id={`widget-section-${group.placement}`}>{t(group.title)}</strong></span>
                   <span>{widgets.length} configured</span>
                 </header>
                 <div className="admin-widget-grid">
                   {widgets.map(renderWidgetCard)}
                   {widgets.length === 0 ? (
                     <EmptyState icon={<Blocks size={20} />} title={`No ${group.eyebrow.toLocaleLowerCase()} widgets`}>
-                      Open the catalog to add one.
+                      {t("Open the catalog to add one.")}
                     </EmptyState>
                   ) : null}
                 </div>
@@ -527,12 +529,12 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
 
         <Panel
           className="admin-widget-settings"
-          title={selected ? widgetTitle(selected) : "Widget settings"}
-          description={selected ? "Changes apply to this widget only." : "Select or add a widget to configure it."}
+          title={selected ? widgetTitle(selected, t) : t("Widget settings")}
+          description={selected ? t("Changes apply to this widget only.") : t("Select or add a widget to configure it.")}
           action={selected ? (
             <span className="admin-widget-order-actions">
-              <IconButton label="Move widget up" onClick={() => void moveSelected(-1)} disabled={busy || selectedPlacementIndex <= 0}><ArrowUp size={15} /></IconButton>
-              <IconButton label="Move widget down" onClick={() => void moveSelected(1)} disabled={busy || selectedPlacementIndex >= selectedPlacementWidgets.length - 1}><ArrowDown size={15} /></IconButton>
+              <IconButton label={t("Move widget up")} onClick={() => void moveSelected(-1)} disabled={busy || selectedPlacementIndex <= 0}><ArrowUp size={15} /></IconButton>
+              <IconButton label={t("Move widget down")} onClick={() => void moveSelected(1)} disabled={busy || selectedPlacementIndex >= selectedPlacementWidgets.length - 1}><ArrowDown size={15} /></IconButton>
             </span>
           ) : undefined}
         >
@@ -540,61 +542,61 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
             <div className="admin-stacked-form">
               {selected.type === "weather" ? (
                 <>
-                  <Field label="Location label" value={String(configDraft.label ?? data.settings.weatherLabel)} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder="Your city" />
+                  <Field label={t("Location label")} value={String(configDraft.label ?? data.settings.weatherLabel)} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder={t("Your city")} />
                   <div className="admin-form-grid">
-                    <Field label="Latitude" type="number" step="any" min={-90} max={90} value={String(configDraft.latitude ?? data.settings.weatherLatitude)} onChange={(event) => setConfigDraft({ ...configDraft, latitude: Number(event.target.value) })} />
-                    <Field label="Longitude" type="number" step="any" min={-180} max={180} value={String(configDraft.longitude ?? data.settings.weatherLongitude)} onChange={(event) => setConfigDraft({ ...configDraft, longitude: Number(event.target.value) })} />
+                    <Field label={t("Latitude")} type="number" step="any" min={-90} max={90} value={String(configDraft.latitude ?? data.settings.weatherLatitude)} onChange={(event) => setConfigDraft({ ...configDraft, latitude: Number(event.target.value) })} />
+                    <Field label={t("Longitude")} type="number" step="any" min={-180} max={180} value={String(configDraft.longitude ?? data.settings.weatherLongitude)} onChange={(event) => setConfigDraft({ ...configDraft, longitude: Number(event.target.value) })} />
                   </div>
                 </>
               ) : null}
               {selected.type === "search" ? (
-                <SelectField label="Search provider" value={String(configDraft.provider ?? "internal")} onChange={(provider) => setConfigDraft({ ...configDraft, provider })}>
-                  <option value="internal">Dashboard services</option>
+                <SelectField label={t("Search provider")} value={String(configDraft.provider ?? "internal")} onChange={(provider) => setConfigDraft({ ...configDraft, provider })}>
+                  <option value="internal">{t("Dashboard services")}</option>
                   <option value="google">Google</option>
                   <option value="duckduckgo">DuckDuckGo</option>
                 </SelectField>
               ) : null}
               {selected.type === "clock" ? (
-                <SelectField label="Clock format" value={String(configDraft.format ?? "24h")} onChange={(format) => setConfigDraft({ ...configDraft, format })}>
+                <SelectField label={t("Clock format")} value={String(configDraft.format ?? "24h")} onChange={(format) => setConfigDraft({ ...configDraft, format })}>
                   <option value="24h">24-hour</option>
                   <option value="12h">12-hour</option>
                 </SelectField>
               ) : null}
               {selected.type === "system-resources" ? (
                 <>
-                  <SelectField label="Refresh interval" value={Number(configDraft.refreshSeconds ?? 5)} onChange={(refreshSeconds) => setConfigDraft({ ...configDraft, refreshSeconds: Number(refreshSeconds) })}>
-                    <option value={5}>Every 5 seconds</option>
-                    <option value={10}>Every 10 seconds</option>
-                    <option value={30}>Every 30 seconds</option>
+                  <SelectField label={t("Refresh interval")} value={Number(configDraft.refreshSeconds ?? 5)} onChange={(refreshSeconds) => setConfigDraft({ ...configDraft, refreshSeconds: Number(refreshSeconds) })}>
+                    <option value={5}>{t("Every 5 seconds")}</option>
+                    <option value={10}>{t("Every 10 seconds")}</option>
+                    <option value={30}>{t("Every 30 seconds")}</option>
                   </SelectField>
-                  <Notice kind="success">No connection or credentials needed. Dashcenter reads aggregate CPU, memory, disk and uptime values from its host.</Notice>
+                  <Notice kind="success">{t("No connection or credentials needed. Dashcenter reads aggregate CPU, memory, disk and uptime values from its host.")}</Notice>
                 </>
               ) : null}
               {selected.type === "service-availability" ? (
-                <Notice kind="success">No connection or credentials needed. This widget summarizes visible services that have a status indicator enabled and opens a list of services that need attention.</Notice>
+                <Notice kind="success">{t("No connection or credentials needed. This widget summarizes visible services that have a status indicator enabled and opens a list of services that need attention.")}</Notice>
               ) : null}
               {selected.type === "server-health" ? (
                 <>
-                  <SelectField label="Refresh interval" value={Number(configDraft.refreshSeconds ?? 5)} onChange={(refreshSeconds) => setConfigDraft({ ...configDraft, refreshSeconds: Number(refreshSeconds) })}>
-                    <option value={5}>Every 5 seconds</option>
-                    <option value={10}>Every 10 seconds</option>
-                    <option value={30}>Every 30 seconds</option>
+                  <SelectField label={t("Refresh interval")} value={Number(configDraft.refreshSeconds ?? 5)} onChange={(refreshSeconds) => setConfigDraft({ ...configDraft, refreshSeconds: Number(refreshSeconds) })}>
+                    <option value={5}>{t("Every 5 seconds")}</option>
+                    <option value={10}>{t("Every 10 seconds")}</option>
+                    <option value={30}>{t("Every 30 seconds")}</option>
                   </SelectField>
-                  <SelectField label="Docker containers" value={String(configDraft.dockerConnectionId ?? "")} onChange={(dockerConnectionId) => setConfigDraft({ ...configDraft, dockerConnectionId })}>
-                    <option value="">Automatic when one connection is enabled</option>
-                    <option value="none">Do not include Docker containers</option>
+                  <SelectField label={t("Docker containers")} value={String(configDraft.dockerConnectionId ?? "")} onChange={(dockerConnectionId) => setConfigDraft({ ...configDraft, dockerConnectionId })}>
+                    <option value="">{t("Automatic when one connection is enabled")}</option>
+                    <option value="none">{t("Do not include Docker containers")}</option>
                     {data.connections.filter((connection) => connection.enabled).map((connection) => <option key={connection.id} value={connection.id}>{connection.name}</option>)}
                   </SelectField>
-                  <Notice kind="success">No credentials needed. Host trends are kept in memory for up to 24 hours during the current Dashcenter run. Docker counts appear only when the selected connection responds.</Notice>
+                  <Notice kind="success">{t("No credentials needed. Host trends are kept in memory for up to 24 hours during the current Dashcenter run. Docker counts appear only when the selected connection responds.")}</Notice>
                 </>
               ) : null}
               {selected.type === "service-health" ? (
-                <Notice kind="success">No credentials or duplicate checks needed. This dashboard card uses the same monitored-service summary as the Service availability top-bar module.</Notice>
+                <Notice kind="success">{t("No credentials or duplicate checks needed. This dashboard card uses the same monitored-service summary as the Service availability top-bar module.")}</Notice>
               ) : null}
               {selected.type === "media-activity" ? (
                 <>
-                  <Field label="Label" value={String(configDraft.label ?? "Now playing")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder="Now playing" />
-                  <div className="admin-toggle-list" aria-label="Media services">
+                  <Field label={t("Label")} value={String(configDraft.label ?? "Now playing")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder={t("Now playing")} />
+                  <div className="admin-toggle-list" aria-label={t("Media services")}>
                     {mediaServices.map(({ service, groupName }) => (
                       <ToggleRow
                         key={service.id}
@@ -610,80 +612,80 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
                       />
                     ))}
                   </div>
-                  {mediaServices.length === 0 ? <Notice kind="warning">Add and enable a visible Jellyfin or Plex service plugin before selecting a source.</Notice> : null}
+                  {mediaServices.length === 0 ? <Notice kind="warning">{t("Add and enable a visible Jellyfin or Plex service plugin before selecting a source.")}</Notice> : null}
                   <div className="admin-form-grid">
-                    <SelectField label="Maximum sessions" value={Number(configDraft.maxSessions ?? 4)} onChange={(maxSessions) => setConfigDraft({ ...configDraft, maxSessions: Number(maxSessions) })}>
+                    <SelectField label={t("Maximum sessions")} value={Number(configDraft.maxSessions ?? 4)} onChange={(maxSessions) => setConfigDraft({ ...configDraft, maxSessions: Number(maxSessions) })}>
                       <option value={1}>1 session</option>
                       <option value={2}>2 sessions</option>
                       <option value={4}>4 sessions</option>
                       <option value={6}>6 sessions</option>
                       <option value={8}>8 sessions</option>
                     </SelectField>
-                    <SelectField label="Artwork" value={configDraft.showArtwork === false ? "hidden" : "shown"} onChange={(value) => setConfigDraft({ ...configDraft, showArtwork: value === "shown" })}>
-                      <option value="shown">Show when available</option>
-                      <option value="hidden">Hide artwork</option>
+                    <SelectField label={t("Artwork")} value={configDraft.showArtwork === false ? "hidden" : "shown"} onChange={(value) => setConfigDraft({ ...configDraft, showArtwork: value === "shown" })}>
+                      <option value="shown">{t("Show when available")}</option>
+                      <option value="hidden">{t("Hide artwork")}</option>
                     </SelectField>
                   </div>
-                  <Notice kind="success">This widget reuses the read-only credentials stored on each selected service. No media server credentials are copied into the widget.</Notice>
+                  <Notice kind="success">{t("This widget reuses the read-only credentials stored on each selected service. No media server credentials are copied into the widget.")}</Notice>
                 </>
               ) : null}
               {selected.type === "network-traffic" ? (
                 <>
-                  <Field label="Label" value={String(configDraft.label ?? "Network")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder="Network" />
-                  <SelectField label="MikroTik source" value={String(configDraft.serviceId ?? "")} onChange={(serviceId) => setConfigDraft({ ...configDraft, serviceId })}>
-                    <option value="">Choose a MikroTik service</option>
+                  <Field label={t("Label")} value={String(configDraft.label ?? "Network")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder={t("Network")} />
+                  <SelectField label={t("MikroTik source")} value={String(configDraft.serviceId ?? "")} onChange={(serviceId) => setConfigDraft({ ...configDraft, serviceId })}>
+                    <option value="">{t("Choose a MikroTik service")}</option>
                     {mikrotikServices.map(({ service, groupName }) => (
                       <option key={service.id} value={service.id}>{service.name} · {groupName}</option>
                     ))}
                   </SelectField>
-                  {mikrotikServices.length === 0 ? <Notice kind="warning">Add and enable a visible MikroTik service plugin before selecting a source.</Notice> : null}
+                  {mikrotikServices.length === 0 ? <Notice kind="warning">{t("Add and enable a visible MikroTik service plugin before selecting a source.")}</Notice> : null}
                   {selectedMikrotikService && !String(selectedMikrotikService.plugin?.config.interfaceName ?? "").trim() ? (
-                    <Notice kind="warning">Test this MikroTik service and select its traffic interface before using the widget.</Notice>
+                    <Notice kind="warning">{t("Test this MikroTik service and select its traffic interface before using the widget.")}</Notice>
                   ) : null}
-                  <Notice kind="success">This widget stores only the selected service ID. RouterOS credentials and the interface selection remain on the MikroTik service plugin.</Notice>
+                  <Notice kind="success">{t("This widget stores only the selected service ID. RouterOS credentials and the interface selection remain on the MikroTik service plugin.")}</Notice>
                 </>
               ) : null}
               {selected.type === "docker" ? (
-                <SelectField label="Display" value={String(configDraft.display ?? "summary")} onChange={(display) => setConfigDraft({ ...configDraft, display })}>
-                  <option value="summary">Online summary</option>
-                  <option value="detailed">Detailed health counts</option>
+                <SelectField label={t("Display")} value={String(configDraft.display ?? "summary")} onChange={(display) => setConfigDraft({ ...configDraft, display })}>
+                  <option value="summary">{t("Online summary")}</option>
+                  <option value="detailed">{t("Detailed health counts")}</option>
                 </SelectField>
               ) : null}
               {selected.type === "custom-api" ? (
                 <>
-                  <Field label="Label" value={String(configDraft.label ?? "")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder="Builds" />
-                  <Field label="JSON endpoint" type="url" value={apiEndpoint(configDraft)} onChange={(event) => setConfigDraft({ ...configDraft, url: event.target.value })} placeholder="https://…" />
-                  <SelectField label="Output" value={String(configDraft.mode ?? "single")} onChange={(mode) => setConfigDraft({ ...configDraft, mode })}>
-                    <option value="single">Single value</option>
-                    <option value="list">Status list</option>
+                  <Field label={t("Label")} value={String(configDraft.label ?? "")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder={t("Builds")} />
+                  <Field label={t("JSON endpoint")} type="url" value={apiEndpoint(configDraft)} onChange={(event) => setConfigDraft({ ...configDraft, url: event.target.value })} placeholder="https://…" />
+                  <SelectField label={t("Output")} value={String(configDraft.mode ?? "single")} onChange={(mode) => setConfigDraft({ ...configDraft, mode })}>
+                    <option value="single">{t("Single value")}</option>
+                    <option value="list">{t("Status list")}</option>
                   </SelectField>
-                  <Field label="Value path" value={String(configDraft.valuePath ?? configDraft.path ?? "")}
+                  <Field label={t("Value path")} value={String(configDraft.valuePath ?? configDraft.path ?? "")}
                     onChange={(event) => setConfigDraft({ ...configDraft, [typeof configDraft.valuePath === "string" ? "valuePath" : "path"]: event.target.value })}
                     placeholder={configDraft.mode === "list" ? "data.items" : "data.value"}
-                    hint={configDraft.mode === "list" ? "Select an array with label, value and status (ok, warning or error). Leave blank for a root array." : "Use dot notation or leave empty to display the full response."} />
+                    hint={configDraft.mode === "list" ? t("Select an array with label, value and status (ok, warning or error). Leave blank for a root array.") : t("Use dot notation or leave empty to display the full response.")} />
                   <ApiHeaders key={JSON.stringify([selected.id, apiEndpoint(selected.config)])} id={selected.id} endpoint={apiEndpoint(selected.config)} changed={apiEndpoint(configDraft) !== apiEndpoint(selected.config)} />
                 </>
               ) : null}
               {selected.type === "calendar-agenda" ? (
                 <>
-                  <Field label="Label" value={String(configDraft.label ?? "Agenda")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder="Agenda" />
+                  <Field label={t("Label")} value={String(configDraft.label ?? "Agenda")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder={t("Agenda")} />
                   <Field
-                    label="iCalendar feed URL"
+                    label={t("iCalendar feed URL")}
                     type="url"
                     value={calendarFeedUrl}
                     onChange={(event) => setCalendarFeedUrl(event.target.value)}
-                    placeholder={calendarFeedConfigured ? "Stored securely on the server" : "https://…/calendar.ics"}
-                    hint={calendarFeedConfigured ? "Leave blank to keep the stored URL. Paste a new one to replace it." : "Use a private or public http(s) ICS feed. The URL stays on the Dashcenter server."}
+                    placeholder={calendarFeedConfigured ? t("Stored securely on the server") : "https://…/calendar.ics"}
+                    hint={calendarFeedConfigured ? t("Leave blank to keep the stored URL. Paste a new one to replace it.") : t("Use a private or public http(s) ICS feed. The URL stays on the Dashcenter server.")}
                     autoComplete="off"
                   />
                   <div className="admin-form-grid">
-                    <SelectField label="Show events for" value={Number(configDraft.daysAhead ?? 14)} onChange={(daysAhead) => setConfigDraft({ ...configDraft, daysAhead: Number(daysAhead) })}>
-                      <option value={7}>Next 7 days</option>
-                      <option value={14}>Next 14 days</option>
-                      <option value={30}>Next 30 days</option>
-                      <option value={60}>Next 60 days</option>
+                    <SelectField label={t("Show events for")} value={Number(configDraft.daysAhead ?? 14)} onChange={(daysAhead) => setConfigDraft({ ...configDraft, daysAhead: Number(daysAhead) })}>
+                      <option value={7}>{t("Next 7 days")}</option>
+                      <option value={14}>{t("Next 14 days")}</option>
+                      <option value={30}>{t("Next 30 days")}</option>
+                      <option value={60}>{t("Next 60 days")}</option>
                     </SelectField>
-                    <SelectField label="Maximum events" value={Number(configDraft.maxEvents ?? 8)} onChange={(maxEvents) => setConfigDraft({ ...configDraft, maxEvents: Number(maxEvents) })}>
+                    <SelectField label={t("Maximum events")} value={Number(configDraft.maxEvents ?? 8)} onChange={(maxEvents) => setConfigDraft({ ...configDraft, maxEvents: Number(maxEvents) })}>
                       <option value={5}>5 events</option>
                       <option value={8}>8 events</option>
                       <option value={12}>12 events</option>
@@ -691,108 +693,108 @@ export function WidgetsTab({ data, onCommit }: WidgetsTabProps) {
                     </SelectField>
                   </div>
                   <div className="admin-widget-integration-actions">
-                    <Button variant="secondary" onClick={() => void testCalendar()} disabled={busy || calendarState === "loading"}>{calendarState === "loading" ? "Connecting…" : "Test connection"}</Button>
-                    <span>Read-only integration</span>
+                    <Button variant="secondary" onClick={() => void testCalendar()} disabled={busy || calendarState === "loading"}>{calendarState === "loading" ? t("Connecting…") : t("Test connection")}</Button>
+                    <span>{t("Read-only integration")}</span>
                   </div>
                   {calendarMessage ? <Notice kind={calendarState === "error" ? "danger" : "success"}>{calendarMessage}</Notice> : null}
                 </>
               ) : null}
               {selected.type === "feed-reader" ? (
                 <>
-                  <Field label="Label" value={String(configDraft.label ?? "Latest news")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder={configDraft.mode === "releases" ? "New releases" : "Latest news"} />
-                  <SelectField label="Content mode" value={String(configDraft.mode ?? "articles")} onChange={(mode) => setConfigDraft({ ...configDraft, mode })}>
-                    <option value="articles">News and articles</option>
-                    <option value="releases">Software releases</option>
+                  <Field label={t("Label")} value={String(configDraft.label ?? "Latest news")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder={configDraft.mode === "releases" ? t("New releases") : t("Latest news")} />
+                  <SelectField label={t("Content mode")} value={String(configDraft.mode ?? "articles")} onChange={(mode) => setConfigDraft({ ...configDraft, mode })}>
+                    <option value="articles">{t("News and articles")}</option>
+                    <option value="releases">{t("Software releases")}</option>
                   </SelectField>
                   <Field
-                    label="Add RSS or Atom feed URL"
+                    label={t("Add RSS or Atom feed URL")}
                     type="url"
                     value={readerFeedUrl}
                     onChange={(event) => setReaderFeedUrl(event.target.value)}
                     placeholder="https://…/feed.xml"
-                    hint="Add up to five feeds. Private URLs stay on the server. Leave blank to keep existing sources."
+                    hint={t("Add up to five feeds. Private URLs stay on the server. Leave blank to keep existing sources.")}
                     autoComplete="off"
                   />
-                  <Field label="Source name (optional)" value={readerFeedName} onChange={(event) => setReaderFeedName(event.target.value)} placeholder="e.g. Project news" maxLength={120} />
-                  {readerSources.length ? <div className="admin-feed-sources" aria-label="Saved feed sources">
-                    {readerSources.map((source) => <div key={source.id}><span>{source.name}</span><Button variant="secondary" onClick={() => void removeReaderSource(source.id)} disabled={readerState === "loading"}>Remove</Button></div>)}
+                  <Field label={t("Source name (optional)")} value={readerFeedName} onChange={(event) => setReaderFeedName(event.target.value)} placeholder="e.g. Project news" maxLength={120} />
+                  {readerSources.length ? <div className="admin-feed-sources" aria-label={t("Saved feed sources")}>
+                    {readerSources.map((source) => <div key={source.id}><span>{source.name}</span><Button variant="secondary" onClick={() => void removeReaderSource(source.id)} disabled={readerState === "loading"}>{t("Remove")}</Button></div>)}
                   </div> : null}
                   <div className="admin-form-grid">
-                    <SelectField label="Maximum items" value={Number(configDraft.maxItems ?? 6)} onChange={(maxItems) => setConfigDraft({ ...configDraft, maxItems: Number(maxItems) })}>
+                    <SelectField label={t("Maximum items")} value={Number(configDraft.maxItems ?? 6)} onChange={(maxItems) => setConfigDraft({ ...configDraft, maxItems: Number(maxItems) })}>
                       <option value={4}>4 items</option>
                       <option value={6}>6 items</option>
                       <option value={8}>8 items</option>
                       <option value={12}>12 items</option>
                     </SelectField>
-                    <SelectField label="Maximum age" value={Number(configDraft.maxAgeDays ?? 30)} onChange={(maxAgeDays) => setConfigDraft({ ...configDraft, maxAgeDays: Number(maxAgeDays) })}>
+                    <SelectField label={t("Maximum age")} value={Number(configDraft.maxAgeDays ?? 30)} onChange={(maxAgeDays) => setConfigDraft({ ...configDraft, maxAgeDays: Number(maxAgeDays) })}>
                       <option value={7}>7 days</option>
                       <option value={30}>30 days</option>
                       <option value={90}>90 days</option>
                       <option value={365}>1 year</option>
-                      <option value={0}>Any date</option>
+                      <option value={0}>{t("Any date")}</option>
                     </SelectField>
                   </div>
-                  <SelectField label="Feed images" value={configDraft.showImages === false ? "hidden" : "shown"} onChange={(value) => setConfigDraft({ ...configDraft, showImages: value === "shown" })}>
-                    <option value="shown">Show when available</option>
-                    <option value="hidden">Hide images</option>
+                  <SelectField label={t("Feed images")} value={configDraft.showImages === false ? "hidden" : "shown"} onChange={(value) => setConfigDraft({ ...configDraft, showImages: value === "shown" })}>
+                    <option value="shown">{t("Show when available")}</option>
+                    <option value="hidden">{t("Hide images")}</option>
                   </SelectField>
                   <div className="admin-widget-integration-actions">
-                    <Button variant="secondary" onClick={() => void testFeedReader()} disabled={busy || readerState === "loading"}>{readerState === "loading" ? "Connecting…" : "Test connection"}</Button>
-                    <span>Read-only RSS/Atom integration</span>
+                    <Button variant="secondary" onClick={() => void testFeedReader()} disabled={busy || readerState === "loading"}>{readerState === "loading" ? t("Connecting…") : t("Test connection")}</Button>
+                    <span>{t("Read-only RSS/Atom integration")}</span>
                   </div>
                   {readerMessage ? <Notice kind={readerState === "error" ? "danger" : "success"}>{readerMessage}</Notice> : null}
                 </>
               ) : null}
               {selected.type === "beszel" ? (
                 <>
-                  <Field label="Label" value={String(configDraft.label ?? "Beszel")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder="Beszel" />
+                  <Field label={t("Label")} value={String(configDraft.label ?? "Beszel")} onChange={(event) => setConfigDraft({ ...configDraft, label: event.target.value })} placeholder="Beszel" />
                   <Field label="Beszel URL" type="url" value={String(configDraft.url ?? "")} onChange={(event) => setConfigDraft({ ...configDraft, url: event.target.value })} placeholder="http://beszel:8090" hint="Use the URL reachable from the Dashcenter container. Do not add /api." />
-                  <SelectField label="Beszel version" value={Number(configDraft.version ?? 2)} onChange={(version) => setConfigDraft({ ...configDraft, version: Number(version) })}>
+                  <SelectField label={t("Beszel version")} value={Number(configDraft.version ?? 2)} onChange={(version) => setConfigDraft({ ...configDraft, version: Number(version) })}>
                     <option value={2}>0.9.0 or newer</option>
-                    <option value={1}>Older than 0.9.0</option>
+                    <option value={1}>{t("Older than 0.9.0")}</option>
                   </SelectField>
-                  <Field label="Superuser email" type="email" value={beszelUsername} onChange={(event) => setBeszelUsername(event.target.value)} autoComplete="username" />
+                  <Field label={t("Superuser email")} type="email" value={beszelUsername} onChange={(event) => setBeszelUsername(event.target.value)} autoComplete="username" />
                   <Field
-                    label="Password"
+                    label={t("Password")}
                     type="password"
                     value={beszelPassword}
                     onChange={(event) => setBeszelPassword(event.target.value)}
                     autoComplete="new-password"
-                    placeholder={beszelPasswordConfigured ? "Stored securely on the server" : "Beszel superuser password"}
-                    hint={beszelPasswordConfigured ? "Leave blank to keep the stored password." : "The password is stored server-side and never included in the public dashboard data."}
+                    placeholder={beszelPasswordConfigured ? t("Stored securely on the server") : t("Beszel superuser password")}
+                    hint={beszelPasswordConfigured ? t("Leave blank to keep the stored password.") : t("The password is stored server-side and never included in the public dashboard data.")}
                   />
                   {beszelSystems.length > 0 ? (
-                    <SelectField label="Display" value={String(configDraft.systemId ?? "")} onChange={(systemId) => setConfigDraft({ ...configDraft, systemId })}>
-                      <option value="">All systems overview</option>
+                    <SelectField label={t("Display")} value={String(configDraft.systemId ?? "")} onChange={(systemId) => setConfigDraft({ ...configDraft, systemId })}>
+                      <option value="">{t("All systems overview")}</option>
                       {beszelSystems.map((system) => <option key={system.id} value={system.id}>{system.name} · {system.status}</option>)}
                     </SelectField>
                   ) : (
-                    <Field label="System ID or name" value={String(configDraft.systemId ?? "")} onChange={(event) => setConfigDraft({ ...configDraft, systemId: event.target.value })} placeholder="Leave blank for all systems" hint="Test the connection to load a dropdown of available systems." />
+                    <Field label={t("System ID or name")} value={String(configDraft.systemId ?? "")} onChange={(event) => setConfigDraft({ ...configDraft, systemId: event.target.value })} placeholder={t("Leave blank for all systems")} hint={t("Test the connection to load a dropdown of available systems.")} />
                   )}
                   <div className="admin-widget-integration-actions">
-                    <Button variant="secondary" onClick={() => void testBeszel()} disabled={busy || beszelState === "loading"}>{beszelState === "loading" ? "Connecting…" : "Test connection"}</Button>
-                    <span>Read-only integration</span>
+                    <Button variant="secondary" onClick={() => void testBeszel()} disabled={busy || beszelState === "loading"}>{beszelState === "loading" ? t("Connecting…") : t("Test connection")}</Button>
+                    <span>{t("Read-only integration")}</span>
                   </div>
                   {beszelMessage ? <Notice kind={beszelState === "error" ? "danger" : "success"}>{beszelMessage}</Notice> : null}
                 </>
               ) : null}
 
               <div className="admin-widget-settings__actions">
-                <Button variant="primary" onClick={() => void saveConfig()} disabled={busy}>{busy ? "Saving…" : "Save widget"}</Button>
-                <Button variant="danger" onClick={() => setPendingDeleteId(selected.id)} disabled={busy}><Trash2 size={15} /> Delete</Button>
+                <Button variant="primary" onClick={() => void saveConfig()} disabled={busy}>{busy ? t("Saving…") : t("Save widget")}</Button>
+                <Button variant="danger" onClick={() => setPendingDeleteId(selected.id)} disabled={busy}><Trash2 size={15} /> {t("Delete")}</Button>
               </div>
 
               {pendingDeleteId === selected.id ? (
                 <Notice kind="danger">
                   <div className="admin-widget-delete-confirmation">
-                    <span><strong>Delete this widget?</strong><small>You can add the same type again from the catalog.</small></span>
-                    <span><Button variant="ghost" onClick={() => setPendingDeleteId("")}>Cancel</Button><Button variant="danger" onClick={() => void deleteSelected()} disabled={busy}>Delete widget</Button></span>
+                    <span><strong>{t("Delete this widget?")}</strong><small>{t("You can add the same type again from the catalog.")}</small></span>
+                    <span><Button variant="ghost" onClick={() => setPendingDeleteId("")}>{t("Cancel")}</Button><Button variant="danger" onClick={() => void deleteSelected()} disabled={busy}>{t("Delete widget")}</Button></span>
                   </div>
                 </Notice>
               ) : null}
             </div>
           ) : (
-            <p className="admin-muted-copy">No widgets are configured.</p>
+            <p className="admin-muted-copy">{t("No widgets are configured.")}</p>
           )}
         </Panel>
       </div>

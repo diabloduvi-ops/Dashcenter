@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import { useState } from "react";
 import type { DashboardService, ServiceStatusSource } from "../../../shared/types";
 import { checkIdentity, checkSettingsError, hostFromLink } from "../../../shared/status-check";
@@ -20,6 +21,7 @@ interface NetworkStatusProps {
 }
 
 export function NetworkStatusFields({ draft, saved, onChange, onRefresh, busy }: NetworkStatusProps) {
+  const t = useTranslation();
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
   const source = draft.statusSource ?? (draft.dockerServer || draft.container ? "docker" : "http");
@@ -40,7 +42,7 @@ export function NetworkStatusFields({ draft, saved, onChange, onRefresh, busy }:
       await api("/api/health/refresh", { method: "POST", body: "{}" });
       await onRefresh();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not refresh service checks.");
+      setError(reason instanceof Error ? reason.message : t("Could not refresh service checks."));
     } finally {
       setChecking(false);
     }
@@ -50,32 +52,32 @@ export function NetworkStatusFields({ draft, saved, onChange, onRefresh, busy }:
     <>
       {source === "tcp" || source === "ping" ? (
         <>
-          <Field label="Host or IP address" value={config?.host ?? ""} required maxLength={253}
+          <Field label={t("Host or IP address")} value={config?.host ?? ""} required maxLength={253}
             onChange={(event) => update({ ...config, host: event.target.value.trim() })}
-            hint="Dashcenter checks this address from the server. Your dashboard link stays the same." />
+            hint={t("Dashcenter checks this address from the server. Your dashboard link stays the same.")} />
           {source === "tcp" ? (
-            <Field label="TCP port" type="number" min={1} max={65535} step={1} required
+            <Field label={t("TCP port")} type="number" min={1} max={65535} step={1} required
               value={config?.port ?? ""} placeholder="443"
               onChange={(event) => update({ ...config, port: event.target.value ? Number(event.target.value) : undefined })}
-              hint="A successful connection means the port accepts connections." />
+              hint={t("A successful connection means the port accepts connections.")} />
           ) : (
-            <Notice kind="neutral">A device can be online and still block ICMP echo requests.</Notice>
+            <Notice kind="neutral">{t("A device can be online and still block ICMP echo requests.")}</Notice>
           )}
         </>
       ) : null}
       {source === "http" && (https || tls) ? (
         <>
-          <ToggleRow title="Warn before TLS certificate expiry" description="Keep checking HTTPS availability and flag a certificate due for renewal."
+          <ToggleRow title={t("Warn before TLS certificate expiry")} description={t("Keep checking HTTPS availability and flag a certificate due for renewal.")}
             checked={tls} onChange={(enabled) => update(enabled ? { tlsWarningDays: 14 } : undefined)} />
           {tls ? (
-            <Field label="Warning period (days)" type="number" min={1} max={365} step={1} required
+            <Field label={t("Warning period (days)")} type="number" min={1} max={365} step={1} required
               value={config?.tlsWarningDays || ""}
               onChange={(event) => update({ tlsWarningDays: Number(event.target.value) })} />
           ) : null}
         </>
       ) : null}
       {invalid ? <Notice kind="danger">{invalid}</Notice> : !result ? (
-        <Notice kind="neutral">Save these settings before running the check.</Notice>
+        <Notice kind="neutral">{t("Save these settings before running the check.")}</Notice>
       ) : (
         <>
           <div role="status">
@@ -85,9 +87,9 @@ export function NetworkStatusFields({ draft, saved, onChange, onRefresh, busy }:
           </div>
           <div className="admin-service-plugin__actions">
             <Button disabled={busy || checking} onClick={() => void refresh()}>
-              {checking ? "Checking…" : "Refresh checks"}
+              {checking ? t("Checking…") : t("Refresh checks")}
             </Button>
-            <small>Updates all saved service checks.</small>
+            <small>{t("Updates all saved service checks.")}</small>
           </div>
         </>
       )}

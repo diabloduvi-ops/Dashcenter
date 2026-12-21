@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -59,6 +60,7 @@ function newConnection(position: number): DockerConnection {
 }
 
 export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: ConnectionsTabProps) {
+  const t = useTranslation();
   const [section, setSection] = useState<"docker" | "import">("docker");
   const [mobileView, setMobileView] = useState<"list" | "detail">("list");
   const [selectedId, setSelectedId] = useState(data.connections[0]?.id ?? "");
@@ -150,9 +152,9 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
       setCreating(false);
       setSelectedId(savedConnection?.id ?? connectionDraft.id);
       if (savedConnection) setConnectionDraft({ ...savedConnection });
-      notify(wasCreating ? "Docker connection added" : "Docker connection saved");
+      notify(wasCreating ? t("Docker connection added") : t("Docker connection saved"));
     } catch (requestError) {
-      notify(requestError instanceof Error ? requestError.message : "Could not save the connection.", "error");
+      notify(requestError instanceof Error ? requestError.message : t("Could not save the connection."), "error");
     } finally {
       saveInFlightRef.current = false;
       setActiveTask(null);
@@ -175,9 +177,9 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
       else startConnection();
       setDeleteDialogOpen(false);
       setMobileView(fallback ? "detail" : "list");
-      notify("Docker connection deleted");
+      notify(t("Docker connection deleted"));
     } catch (requestError) {
-      notify(requestError instanceof Error ? requestError.message : "Could not delete the connection.", "error");
+      notify(requestError instanceof Error ? requestError.message : t("Could not delete the connection."), "error");
     } finally {
       setActiveTask(null);
     }
@@ -193,7 +195,7 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
       );
       setTestResult(result);
     } catch (requestError) {
-      setTestResult({ ok: false, message: requestError instanceof Error ? requestError.message : "Connection failed." });
+      setTestResult({ ok: false, message: requestError instanceof Error ? requestError.message : t("Connection failed.") });
     } finally {
       setActiveTask(null);
     }
@@ -205,9 +207,9 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
     try {
       const result = await apiRequest<ContainerResponse>(`/api/docker/connections/${connectionDraft.id}/containers`);
       setContainers(Array.isArray(result) ? result : result.containers);
-      notify("Container list refreshed");
+      notify(t("Container list refreshed"));
     } catch (requestError) {
-      notify(requestError instanceof Error ? requestError.message : "Could not discover containers.", "error");
+      notify(requestError instanceof Error ? requestError.message : t("Could not discover containers."), "error");
     } finally {
       setActiveTask(null);
     }
@@ -228,7 +230,7 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
       if (yamlFileRequestRef.current === requestId) setYaml(contents);
     } catch (readError) {
       if (yamlFileRequestRef.current === requestId) {
-        setImportError(readError instanceof Error ? readError.message : "Could not read services.yaml.");
+        setImportError(readError instanceof Error ? readError.message : t("Could not read services.yaml."));
       }
     } finally {
       if (yamlFileRequestRef.current === requestId) setYamlFileBusy(false);
@@ -250,7 +252,7 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
       if (settingsFileRequestRef.current === requestId) setSettingsYaml(contents);
     } catch (readError) {
       if (settingsFileRequestRef.current === requestId) {
-        setImportError(readError instanceof Error ? readError.message : "Could not read settings.yaml.");
+        setImportError(readError instanceof Error ? readError.message : t("Could not read settings.yaml."));
       }
     } finally {
       if (settingsFileRequestRef.current === requestId) setSettingsFileBusy(false);
@@ -277,7 +279,7 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
       setPreviewSources(sources);
     } catch (requestError) {
       if (controller.signal.aborted || previewRequestRef.current !== requestId) return;
-      setImportError(requestError instanceof Error ? requestError.message : "Could not parse these YAML files.");
+      setImportError(requestError instanceof Error ? requestError.message : t("Could not parse these YAML files."));
     } finally {
       if (previewAbortRef.current === controller) {
         previewAbortRef.current = null;
@@ -298,10 +300,10 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
       setPreview(null);
       setPreviewSources(null);
       setImportDialogOpen(false);
-      notify("Homepage configuration imported");
+      notify(t("Homepage configuration imported"));
     } catch (requestError) {
       setImportDialogOpen(false);
-      setImportError(requestError instanceof Error ? requestError.message : "Could not import this configuration.");
+      setImportError(requestError instanceof Error ? requestError.message : t("Could not import this configuration."));
     } finally {
       setImportBusy(false);
     }
@@ -342,24 +344,24 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
   return (
     <section className={`admin-connections-workspace admin-connections-workspace--${mobileView}`}>
       <header className="admin-connections-workspace__topbar">
-        <span><h1>Connections</h1><small>Manage Docker hosts and migrate an existing Homepage dashboard</small></span>
-        <div className="admin-segmented-control" role="tablist" aria-label="Connection workspace">
+        <span><h1>{t("Connections")}</h1><small>{t("Manage Docker hosts and migrate an existing Homepage dashboard")}</small></span>
+        <div className="admin-segmented-control" role="tablist" aria-label={t("Connection workspace")}>
           <button role="tab" aria-selected={section === "docker"} className={section === "docker" ? "admin-segmented-control--active" : ""} onClick={() => setSection("docker")}><Container size={15} /> Docker</button>
-          <button role="tab" aria-selected={section === "import"} className={section === "import" ? "admin-segmented-control--active" : ""} onClick={() => setSection("import")}><Import size={15} /> Homepage migration</button>
+          <button role="tab" aria-selected={section === "import"} className={section === "import" ? "admin-segmented-control--active" : ""} onClick={() => setSection("import")}><Import size={15} /> {t("Homepage migration")}</button>
         </div>
         <span className="admin-connections-workspace__summary">
-          {section === "docker" ? <StatusPill state={connectionState.state}>{connectionState.label}</StatusPill> : <StatusPill state={preview ? "success" : importBusy ? "busy" : "idle"}>{preview ? "Preview ready" : importBusy ? "Reading files" : "Waiting for source"}</StatusPill>}
+          {section === "docker" ? <StatusPill state={connectionState.state}>{connectionState.label}</StatusPill> : <StatusPill state={preview ? "success" : importBusy ? "busy" : "idle"}>{preview ? t("Preview ready") : importBusy ? t("Reading files") : t("Waiting for source")}</StatusPill>}
         </span>
       </header>
 
       {section === "docker" ? (
         <div className="admin-connections-body">
-          <aside className="admin-connections-list-pane" aria-label="Docker connections">
+          <aside className="admin-connections-list-pane" aria-label={t("Docker connections")}>
             <header className="admin-pane-heading">
-              <span><small>Infrastructure</small><h2>Docker hosts</h2></span>
-              <IconButton label="Add connection" onClick={startConnection}><Plus size={17} /></IconButton>
+              <span><small>{t("Infrastructure")}</small><h2>{t("Docker hosts")}</h2></span>
+              <IconButton label={t("Add connection")} onClick={startConnection}><Plus size={17} /></IconButton>
             </header>
-            <p className="admin-connections-list-pane__intro">Use a local socket or a reachable read-only Docker API.</p>
+            <p className="admin-connections-list-pane__intro">{t("Use a local socket or a reachable read-only Docker API.")}</p>
             <div className="admin-connection-list">
               {data.connections.map((connection) => (
                 <button
@@ -369,25 +371,25 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
                 >
                   <span className="admin-connection-row__icon">{connection.type === "socket" ? <HardDrive size={17} /> : <Network size={17} />}</span>
                   <span><strong>{connection.name}</strong><small>{connection.endpoint}</small></span>
-                  <span className={`admin-connection-row__state ${connection.enabled ? "is-enabled" : ""}`}><i />{connection.enabled ? "Enabled" : "Disabled"}</span>
+                  <span className={`admin-connection-row__state ${connection.enabled ? "is-enabled" : ""}`}><i />{connection.enabled ? t("Enabled") : t("Disabled")}</span>
                 </button>
               ))}
             </div>
             {data.connections.length === 0 ? (
-              <EmptyState icon={<Server size={22} />} title="No Docker hosts" action={<Button variant="primary" onClick={startConnection}><Plus size={15} /> Add connection</Button>}>
-                Add a host to discover containers and use Docker-backed service status.
+              <EmptyState icon={<Server size={22} />} title={t("No Docker hosts")} action={<Button variant="primary" onClick={startConnection}><Plus size={15} /> {t("Add connection")}</Button>}>
+                {t("Add a host to discover containers and use Docker-backed service status.")}
               </EmptyState>
             ) : null}
           </aside>
 
-          <section className="admin-connection-detail" aria-label="Connection details">
+          <section className="admin-connection-detail" aria-label={t("Connection details")}>
             <form className="admin-connection-inspector" onSubmit={saveConnection}>
               <header className="admin-connection-inspector__heading">
-                <button className="admin-pane-back" type="button" onClick={() => setMobileView("list")} aria-label="Back to Docker hosts"><ArrowLeft size={17} /></button>
+                <button className="admin-pane-back" type="button" onClick={() => setMobileView("list")} aria-label={t("Back to Docker hosts")}><ArrowLeft size={17} /></button>
                 <span className="admin-connection-inspector__icon">{connectionDraft.type === "socket" ? <HardDrive size={20} /> : <Network size={20} />}</span>
                 <span className="admin-connection-inspector__identity">
-                  <small>{creating ? "New Docker host" : "Connection details"}</small>
-                  <h2>{connectionDraft.name || "Untitled connection"}</h2>
+                  <small>{creating ? t("New Docker host") : t("Connection details")}</small>
+                  <h2>{connectionDraft.name || t("Untitled connection")}</h2>
                   <span>{connectionDraft.endpoint || "Add a socket path or API endpoint"}</span>
                 </span>
                 <StatusPill state={connectionState.state}>{connectionState.label}</StatusPill>
@@ -395,65 +397,65 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
 
               <div className="admin-connection-inspector__content">
                 <section className="admin-connection-section">
-                  <header><span><strong>Connection</strong><small>Reusable infrastructure for discovery and service status.</small></span></header>
+                  <header><span><strong>{t("Connection")}</strong><small>{t("Reusable infrastructure for discovery and service status.")}</small></span></header>
                   <div className="admin-form-grid">
-                    <Field label="Name" value={connectionDraft.name} onChange={(event) => setConnectionDraft({ ...connectionDraft, name: event.target.value })} required />
-                    <SelectField label="Connection type" value={connectionDraft.type} onChange={(type) => setConnectionDraft({
+                    <Field label={t("Name")} value={connectionDraft.name} onChange={(event) => setConnectionDraft({ ...connectionDraft, name: event.target.value })} required />
+                    <SelectField label={t("Connection type")} value={connectionDraft.type} onChange={(type) => setConnectionDraft({
                       ...connectionDraft,
                       type: type as DockerConnection["type"],
                       endpoint: type === "socket" ? "/var/run/docker.sock" : "http://docker-host:2375",
                     })}>
-                      <option value="socket">Local Docker socket</option>
-                      <option value="http">Remote Docker API</option>
+                      <option value="socket">{t("Local Docker socket")}</option>
+                      <option value="http">{t("Remote Docker API")}</option>
                     </SelectField>
                   </div>
                   <Field
-                    label={connectionDraft.type === "socket" ? "Socket path" : "Endpoint"}
-                    hint={connectionDraft.type === "socket" ? "The path must be available inside the Dashcenter container." : "Use a trusted read-only gateway when possible."}
+                    label={connectionDraft.type === "socket" ? t("Socket path") : t("Endpoint")}
+                    hint={connectionDraft.type === "socket" ? t("The path must be available inside the Dashcenter container.") : t("Use a trusted read-only gateway when possible.")}
                     value={connectionDraft.endpoint}
                     onChange={(event) => setConnectionDraft({ ...connectionDraft, endpoint: event.target.value })}
                     placeholder={connectionDraft.type === "socket" ? "/var/run/docker.sock" : "http://192.168.1.10:2375"}
                     required
                   />
                   <div className="ui-toggle-row">
-                    <span><strong>Connection enabled</strong><small>Allow container discovery and live status checks from this host.</small></span>
-                    <Switch checked={connectionDraft.enabled} onChange={(enabled) => setConnectionDraft({ ...connectionDraft, enabled })} label="Connection enabled" />
+                    <span><strong>{t("Connection enabled")}</strong><small>{t("Allow container discovery and live status checks from this host.")}</small></span>
+                    <Switch checked={connectionDraft.enabled} onChange={(enabled) => setConnectionDraft({ ...connectionDraft, enabled })} label={t("Connection enabled")} />
                   </div>
                 </section>
 
                 <section className="admin-connection-section">
                   <header>
-                    <span><strong>Connection check</strong><small>Verify access before assigning this host to services.</small></span>
-                    <Button type="button" onClick={testConnection} disabled={busy || !connectionDraft.endpoint.trim()}><TestTube2 size={15} /> {activeTask === "testing" ? "Testing…" : "Test connection"}</Button>
+                    <span><strong>{t("Connection check")}</strong><small>{t("Verify access before assigning this host to services.")}</small></span>
+                    <Button type="button" onClick={testConnection} disabled={busy || !connectionDraft.endpoint.trim()}><TestTube2 size={15} /> {activeTask === "testing" ? t("Testing…") : t("Test connection")}</Button>
                   </header>
                   {testResult ? (
                     <Notice kind={testSucceeded ? "success" : "danger"}>
                       {testSucceeded ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
-                      {testResult.message || (testSucceeded ? `Connected${testResult.version ? ` · Docker ${testResult.version}` : ""}` : "Connection failed")}
+                      {testResult.message || (testSucceeded ? `Connected${testResult.version ? ` · Docker ${testResult.version}` : ""}` : t("Connection failed"))}
                     </Notice>
-                  ) : <Notice kind="info"><TestTube2 size={15} /> Testing is read-only and does not start, stop, or modify containers.</Notice>}
+                  ) : <Notice kind="info"><TestTube2 size={15} /> {t("Testing is read-only and does not start, stop, or modify containers.")}</Notice>}
                 </section>
 
                 <section className="admin-connection-section admin-connection-section--containers">
                   <header>
-                    <span><strong>Discovered containers</strong><small>Use the exact container name when assigning Docker status to a service.</small></span>
-                    <Button type="button" onClick={discoverContainers} disabled={busy || connectionDirty}><RefreshCw size={15} className={activeTask === "discovering" ? "ui-spin" : ""} /> {activeTask === "discovering" ? "Discovering…" : "Discover"}</Button>
+                    <span><strong>{t("Discovered containers")}</strong><small>{t("Use the exact container name when assigning Docker status to a service.")}</small></span>
+                    <Button type="button" onClick={discoverContainers} disabled={busy || connectionDirty}><RefreshCw size={15} className={activeTask === "discovering" ? "ui-spin" : ""} /> {activeTask === "discovering" ? t("Discovering…") : t("Discover")}</Button>
                   </header>
                   {connectionDirty ? (
-                    <Notice kind="warning"><AlertTriangle size={15} /> Save or discard these connection changes before discovering containers.</Notice>
+                    <Notice kind="warning"><AlertTriangle size={15} /> {t("Save or discard these connection changes before discovering containers.")}</Notice>
                   ) : sortedContainers.length ? (
                     <div className="admin-container-list">
                       {sortedContainers.map((containerInfo) => (
                         <div className="admin-container-row" key={containerInfo.id ?? containerInfo.name}>
                           <Container size={16} />
-                          <span><strong>{containerInfo.name}</strong><small>{containerInfo.image ?? "Docker container"}</small></span>
+                          <span><strong>{containerInfo.name}</strong><small>{containerInfo.image ?? t("Docker container")}</small></span>
                           <span className={`admin-container-state admin-container-state--${containerInfo.state ?? "unknown"}`}>{containerInfo.status ?? containerInfo.state ?? "unknown"}</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <EmptyState icon={<Container size={22} />} title="No discovery result">
-                      Run discovery to inspect containers available through this saved connection.
+                    <EmptyState icon={<Container size={22} />} title={t("No discovery result")}>
+                      {t("Run discovery to inspect containers available through this saved connection.")}
                     </EmptyState>
                   )}
                 </section>
@@ -461,11 +463,11 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
 
               <footer className="admin-connection-inspector__actions">
                 <span>
-                  {!creating ? <Button variant="danger" type="button" onClick={() => setDeleteDialogOpen(true)} disabled={busy}><Trash2 size={15} /> Delete</Button> : null}
+                  {!creating ? <Button variant="danger" type="button" onClick={() => setDeleteDialogOpen(true)} disabled={busy}><Trash2 size={15} /> {t("Delete")}</Button> : null}
                 </span>
                 <span>
-                  <Button type="button" onClick={discardConnection} disabled={busy || !connectionDirty}>Discard</Button>
-                  <Button variant="primary" type="submit" disabled={busy || !connectionDirty || !connectionDraft.name.trim() || !connectionDraft.endpoint.trim()}><Save size={15} /> {activeTask === "saving" ? "Saving…" : "Save connection"}</Button>
+                  <Button type="button" onClick={discardConnection} disabled={busy || !connectionDirty}>{t("Discard")}</Button>
+                  <Button variant="primary" type="submit" disabled={busy || !connectionDirty || !connectionDraft.name.trim() || !connectionDraft.endpoint.trim()}><Save size={15} /> {activeTask === "saving" ? t("Saving…") : t("Save connection")}</Button>
                 </span>
               </footer>
             </form>
@@ -475,7 +477,7 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
         <div className="admin-migration-workspace">
           <section className="admin-migration-source" aria-labelledby="homepage-source-title">
             <header className="admin-migration-pane-heading">
-              <span><small>Step 1</small><h2 id="homepage-source-title">Homepage source</h2><p>Paste or choose services.yaml. settings.yaml is optional and adds group icons.</p></span>
+              <span><small>{t("Step 1")}</small><h2 id="homepage-source-title">{t("Homepage source")}</h2><p>{t("Paste or choose services.yaml. settings.yaml is optional and adds group icons.")}</p></span>
               <FileCode2 size={20} />
             </header>
             <div className="admin-migration-source__content">
@@ -484,18 +486,18 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
                 <textarea className="ui-textarea admin-yaml-input" value={yaml} onChange={(event) => { setYaml(event.target.value); invalidateImportPreview(); }} disabled={importBusy || importFileBusy} placeholder={'- Docker Services:\n    - Portainer:\n        icon: portainer.png\n        href: https://portainer.local\n        description: Docker management'} spellCheck={false} />
               </label>
               <input ref={fileRef} className="admin-file-input" type="file" accept=".yaml,.yml,text/yaml,text/plain" onChange={readYamlFile} disabled={importBusy || importFileBusy} />
-              <Button onClick={() => fileRef.current?.click()} disabled={importBusy || importFileBusy}><Upload size={15} /> Choose services.yaml</Button>
+              <Button onClick={() => fileRef.current?.click()} disabled={importBusy || importFileBusy}><Upload size={15} /> {t("Choose services.yaml")}</Button>
 
               <label className="ui-field">
-                <span className="ui-field__label">settings.yaml <small>optional · group icons</small></span>
+                <span className="ui-field__label">settings.yaml <small>{t("optional · group icons")}</small></span>
                 <textarea className="ui-textarea admin-yaml-input admin-yaml-input--secondary" value={settingsYaml} onChange={(event) => { setSettingsYaml(event.target.value); invalidateImportPreview(); }} disabled={importBusy || importFileBusy} placeholder={'layout:\n  - Docker Services:\n      icon: mdi-docker'} spellCheck={false} />
               </label>
               <input ref={settingsFileRef} className="admin-file-input" type="file" accept=".yaml,.yml,text/yaml,text/plain" onChange={readSettingsYamlFile} disabled={importBusy || importFileBusy} />
-              <Button onClick={() => settingsFileRef.current?.click()} disabled={importBusy || importFileBusy}><Upload size={15} /> Choose settings.yaml</Button>
+              <Button onClick={() => settingsFileRef.current?.click()} disabled={importBusy || importFileBusy}><Upload size={15} /> {t("Choose settings.yaml")}</Button>
               {importError ? <Notice kind="danger"><AlertTriangle size={15} /> {importError}</Notice> : null}
 
               <div className="admin-homepage-export">
-                <span><strong>Export for Homepage</strong><small>Export current groups and services without copying Dashcenter-local files or unrelated Homepage settings.</small></span>
+                <span><strong>{t("Export for Homepage")}</strong><small>{t("Export current groups and services without copying Dashcenter-local files or unrelated Homepage settings.")}</small></span>
                 <div className="admin-inline-actions">
                   <a className="ui-button" href="/api/export/homepage" download><Download size={15} /> services.yaml</a>
                   <a className="ui-button" href="/api/export/homepage/settings.yaml" download><Download size={15} /> settings.yaml</a>
@@ -503,27 +505,27 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
               </div>
             </div>
             <footer className="admin-migration-pane-actions">
-              <Button variant="primary" onClick={createPreview} disabled={importBusy || importFileBusy || !yaml.trim()}>{importFileBusy ? "Reading file…" : importBusy ? "Creating preview…" : "Create preview"}</Button>
+              <Button variant="primary" onClick={createPreview} disabled={importBusy || importFileBusy || !yaml.trim()}>{importFileBusy ? t("Reading file…") : importBusy ? t("Creating preview…") : t("Create preview")}</Button>
             </footer>
           </section>
 
           <section className="admin-migration-preview" aria-labelledby="homepage-preview-title">
             <header className="admin-migration-pane-heading">
-              <span><small>Step 2</small><h2 id="homepage-preview-title">Review and import</h2><p>Confirm the parsed dashboard before replacing the current groups and services.</p></span>
-              {preview ? <StatusPill state="success">Ready</StatusPill> : <StatusPill state={importBusy ? "busy" : "idle"}>{importBusy ? "Parsing" : "No preview"}</StatusPill>}
+              <span><small>{t("Step 2")}</small><h2 id="homepage-preview-title">{t("Review and import")}</h2><p>{t("Confirm the parsed dashboard before replacing the current groups and services.")}</p></span>
+              {preview ? <StatusPill state="success">{t("Ready")}</StatusPill> : <StatusPill state={importBusy ? "busy" : "idle"}>{importBusy ? t("Parsing") : t("No preview")}</StatusPill>}
             </header>
             <div className="admin-migration-preview__content">
               {preview ? (
                 <div className="admin-import-preview">
                   <div className="admin-import-stats">
-                    <span><strong>{preview.stats.groups}</strong><small>Groups</small></span>
-                    <span><strong>{preview.stats.services}</strong><small>Services</small></span>
-                    <span><strong>{preview.stats.preservedFields}</strong><small>Extra fields kept</small></span>
-                    <span><strong>{preview.stats.groupIcons}</strong><small>Group icons</small></span>
+                    <span><strong>{preview.stats.groups}</strong><small>{t("Groups")}</small></span>
+                    <span><strong>{preview.stats.services}</strong><small>{t("Services")}</small></span>
+                    <span><strong>{preview.stats.preservedFields}</strong><small>{t("Extra fields kept")}</small></span>
+                    <span><strong>{preview.stats.groupIcons}</strong><small>{t("Group icons")}</small></span>
                   </div>
                   {preview.warnings.length ? (
                     <Notice kind="warning"><AlertTriangle size={15} /><span><strong>{preview.warnings.length} import note{preview.warnings.length === 1 ? "" : "s"}</strong>{preview.warnings.slice(0, 3).map((warning) => <small key={warning}>{warning}</small>)}</span></Notice>
-                  ) : <Notice kind="success"><CheckCircle2 size={15} /> YAML looks ready to import.</Notice>}
+                  ) : <Notice kind="success"><CheckCircle2 size={15} /> {t("YAML looks ready to import.")}</Notice>}
                   <div className="admin-import-groups">
                     {preview.groups.map((group) => (
                       <div className="admin-import-group" key={group.id}>
@@ -535,16 +537,16 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
                       </div>
                     ))}
                   </div>
-                  <Notice kind="warning"><AlertTriangle size={15} /> Import replaces existing groups and services. Appearance, widgets, users, backups, and connections are preserved.</Notice>
+                  <Notice kind="warning"><AlertTriangle size={15} /> {t("Import replaces existing groups and services. Appearance, widgets, users, backups, and connections are preserved.")}</Notice>
                 </div>
               ) : (
-                <EmptyState icon={<FileCode2 size={24} />} title="Preview before importing">
-                  Parsed groups, services, category icons, and compatibility notes will appear here.
+                <EmptyState icon={<FileCode2 size={24} />} title={t("Preview before importing")}>
+                  {t("Parsed groups, services, category icons, and compatibility notes will appear here.")}
                 </EmptyState>
               )}
             </div>
             <footer className="admin-migration-pane-actions admin-migration-pane-actions--end">
-              <Button variant="primary" onClick={() => setImportDialogOpen(true)} disabled={importBusy || importFileBusy || !preview}><Import size={16} /> Import configuration</Button>
+              <Button variant="primary" onClick={() => setImportDialogOpen(true)} disabled={importBusy || importFileBusy || !preview}><Import size={16} /> {t("Import configuration")}</Button>
             </footer>
           </section>
         </div>
@@ -554,7 +556,7 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
         open={deleteDialogOpen}
         title={`Delete ${connectionDraft.name || "this connection"}?`}
         description="Services assigned to this Docker host will keep their configuration, but their Docker status cannot update until another connection is selected."
-        confirmLabel="Delete connection"
+        confirmLabel={t("Delete connection")}
         variant="danger"
         busy={activeTask === "deleting"}
         onConfirm={() => void deleteConnection()}
@@ -562,15 +564,15 @@ export function ConnectionsTab({ data, onDataChange, onRefresh, notify }: Connec
       />
       <ConfirmDialog
         open={importDialogOpen}
-        title="Replace current groups and services?"
-        description="This import uses the preview you just reviewed. Existing service groups and services will be replaced."
-        confirmLabel="Import configuration"
+        title={t("Replace current groups and services?")}
+        description={t("This import uses the preview you just reviewed. Existing service groups and services will be replaced.")}
+        confirmLabel={t("Import configuration")}
         variant="danger"
         busy={importBusy}
         onConfirm={() => void commitImport()}
         onClose={() => setImportDialogOpen(false)}
       >
-        <Notice kind="warning"><AlertTriangle size={15} /> Appearance, widgets, users, backups, and Docker connections will remain unchanged.</Notice>
+        <Notice kind="warning"><AlertTriangle size={15} /> {t("Appearance, widgets, users, backups, and Docker connections will remain unchanged.")}</Notice>
       </ConfirmDialog>
     </section>
   );

@@ -4,6 +4,12 @@ All notable Dashcenter changes are recorded here. The project follows [Semantic 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-21
+
+### Added
+
+- Selectable Slovak, Czech and German translations for dashboard controls, the editor and sign-in, with English fallback.
+
 ## [1.3.0] - 2026-12-21
 
 ### Added
