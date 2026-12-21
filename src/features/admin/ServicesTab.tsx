@@ -29,6 +29,7 @@ import {
   Eye,
   EyeOff,
   Film,
+  Gamepad2,
   GripVertical,
   LayoutGrid,
   Layers3,
@@ -193,7 +194,9 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
   );
   const previewService = serviceForm?.plugin && !previewHasSavedProvider
     ? { ...serviceForm, plugin: { ...serviceForm.plugin, enabled: false } }
-    : serviceForm;
+    : serviceForm?.plugin?.type === "epic-games" && selectedService?.plugin?.type === "epic-games"
+      ? { ...serviceForm, plugin: { ...serviceForm.plugin, config: selectedService.plugin.config } }
+      : serviceForm;
 
   useEffect(() => {
     const selectionExists = sortedGroups.some((group) => group.id === selectedGroupId);
@@ -224,7 +227,7 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
     setPluginInterfaces([]);
     setPluginState("idle");
     setPluginMessage("");
-    if (!serviceForm?.id || creatingService || !serviceForm.plugin) return;
+    if (!serviceForm?.id || creatingService || !serviceForm.plugin || serviceForm.plugin.type === "epic-games") return;
     let active = true;
     api<{ username: string; passwordConfigured: boolean }>(
       `/api/services/${encodeURIComponent(serviceForm.id)}/plugin/credentials`,
@@ -366,7 +369,7 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
 
   function choosePlugin(type: string) {
     if (!serviceForm) return;
-    if (!["beszel", "portainer", "proxmox", "uptime-kuma", "jellyfin", "plex", "mikrotik", "radarr", "sonarr", "lidarr", "prowlarr", "bazarr", "qbittorrent", "nginx-proxy-manager", "steam-wishlist"].includes(type)) {
+    if (!["beszel", "portainer", "proxmox", "uptime-kuma", "jellyfin", "plex", "mikrotik", "radarr", "sonarr", "lidarr", "prowlarr", "bazarr", "qbittorrent", "nginx-proxy-manager", "steam-wishlist", "epic-games"].includes(type)) {
       setServiceForm({
         ...serviceForm,
         plugin: undefined,
@@ -399,6 +402,8 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
             ? { type: "uptime-kuma", enabled: true, presentation: "summary", config: { url: "", monitorId: "" } }
           : type === "mikrotik"
             ? { type: "mikrotik", enabled: true, presentation: "summary", config: { url: "", interfaceName: "" } }
+          : type === "epic-games"
+            ? { type: "epic-games", enabled: true, presentation: "expanded", config: { countryCode: "SK", showUpcoming: true } }
           : type === "steam-wishlist"
             ? { type: "steam-wishlist", enabled: true, presentation: "expanded", config: { countryCode: "SK", language: "english", minDiscount: 20, maxItems: 3, sortBy: "discount", refreshMinutes: 360 } }
             : { type: type as "jellyfin" | "plex" | "mikrotik" | "radarr" | "sonarr" | "lidarr" | "prowlarr" | "bazarr" | "qbittorrent" | "nginx-proxy-manager", enabled: true, presentation: "summary", config: { url: "" } }),
@@ -634,6 +639,14 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
           { method: "POST", body: JSON.stringify({ type: "qbittorrent", config: { url: String(serviceForm.plugin.config.url ?? "") }, credentials: { username: pluginUsername, ...(pluginPassword ? { password: pluginPassword } : {}) } }) },
         );
         setPluginMessage(`Connected to qBittorrent ${result.version}: ${result.torrents.active} of ${result.torrents.total} torrents active.`);
+      } else if (serviceForm.plugin.type === "epic-games") {
+        const { config } = serviceForm.plugin;
+        const result = await api<{ current: number; upcoming: number }>(
+          `/api/services/${encodeURIComponent(serviceForm.id)}/plugin/test`,
+          { method: "POST", body: JSON.stringify({ type: "epic-games", config }) },
+        );
+        const upcoming = config.showUpcoming === false ? "" : ` · ${result.upcoming} upcoming`;
+        setPluginMessage(`Epic Games connected · ${result.current} free now${upcoming}`);
       } else if (serviceForm.plugin.type === "steam-wishlist") {
         const result = await api<{ totalWishlist: number; onSale: number; shown: number; highestDiscount: number }>(
           `/api/services/${encodeURIComponent(serviceForm.id)}/plugin/test`,
@@ -671,6 +684,12 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
   async function saveService(event: FormEvent) {
     event.preventDefault();
     if (!selectedGroup || !serviceForm || !serviceForm.name.trim() || !serviceForm.href.trim()) return;
+    if (serviceForm.plugin?.type === "epic-games" && !/^[A-Z]{2}$/.test(String(serviceForm.plugin.config.countryCode ?? "SK").toUpperCase())) {
+      setServiceSection("plugin");
+      setPluginState("error");
+      setPluginMessage("Enter a two-letter store country code.");
+      return;
+    }
     const targetGroup = data.groups.find((group) => group.id === serviceForm.groupId) ?? selectedGroup;
     const movedToAnotherGroup = targetGroup.id !== selectedGroup.id;
     const cleanService: DashboardService = {
@@ -701,7 +720,11 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
     setSelectedGroupId(targetGroup.id);
     setSelectedServiceId(cleanService.id);
     setCreatingService(false);
-    if (cleanService.plugin) {
+    if (cleanService.plugin?.type === "epic-games") {
+      // The dashboard save action already reports success or failure.
+      setPluginState("idle");
+      setPluginMessage("");
+    } else if (cleanService.plugin) {
       setPluginState("loading");
       try {
         const credentials = await api<{ username: string; passwordConfigured: boolean }>(
@@ -1015,6 +1038,7 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
                   <option value="qbittorrent">qBittorrent</option>
                   <option value="nginx-proxy-manager">Nginx Proxy Manager</option>
                   <option value="steam-wishlist">Steam wishlist deals</option>
+                  <option value="epic-games">Epic Games free games</option>
                 </SelectField>
                 {serviceForm.plugin?.type === "beszel" ? (
                   <>
@@ -1380,6 +1404,34 @@ export function ServicesTab({ data, onCommit }: ServicesTabProps) {
                     <div className="admin-service-plugin__actions">
                       <Button type="button" onClick={() => void testPluginConnection()} disabled={busy || creatingService || pluginState === "loading"}>{pluginState === "loading" ? "Connecting…" : "Test connection"}</Button>
                       <small>Save the service first, then test the connection.</small>
+                    </div>
+                    {pluginMessage ? <Notice kind={pluginState === "error" ? "danger" : "success"}>{pluginMessage}</Notice> : null}
+                  </>
+                ) : null}
+                {serviceForm.plugin?.type === "epic-games" ? (
+                  <>
+                    <div className="admin-form-divider"><Gamepad2 size={15} /><span>Epic Games free games</span></div>
+                    <ToggleRow title="Plugin enabled" description="Show free offers from the Epic Games Store." checked={serviceForm.plugin.enabled} onChange={(enabled) => setServiceForm({ ...serviceForm, plugin: serviceForm.plugin ? { ...serviceForm.plugin, enabled } : undefined })} />
+                    <SelectField label="Presentation" value={serviceForm.plugin.presentation} onChange={(presentation) => setServiceForm({ ...serviceForm, plugin: serviceForm.plugin ? { ...serviceForm.plugin, presentation: presentation as "summary" | "expanded" } : undefined })}>
+                      <option value="summary">Compact summary</option>
+                      <option value="expanded">Games with artwork and dates</option>
+                    </SelectField>
+                    <Field label="Store country code" required pattern="[A-Za-z]{2}" maxLength={2}
+                      value={String(serviceForm.plugin.config.countryCode ?? "SK")}
+                      onChange={(event) => {
+                        updatePluginConfig({ countryCode: event.target.value.toUpperCase() });
+                        setPluginMessage("");
+                      }}
+                      hint="Two-letter store region, for example SK, CZ or US. No Epic account required."
+                    />
+                    <ToggleRow title="Show upcoming games" checked={serviceForm.plugin.config.showUpcoming !== false}
+                      onChange={(showUpcoming) => { updatePluginConfig({ showUpcoming }); setPluginMessage(""); }} />
+                    <div className="admin-service-plugin__actions">
+                      <Button type="button" onClick={() => void testPluginConnection()}
+                        disabled={busy || !previewHasSavedProvider || pluginState === "loading" || !/^[a-z]{2}$/i.test(String(serviceForm.plugin.config.countryCode ?? "SK"))}>
+                        {pluginState === "loading" ? "Checking offers…" : "Test connection"}
+                      </Button>
+                      <small>{previewHasSavedProvider ? "The preview uses the last saved region and offers." : "Save the plugin before testing."}</small>
                     </div>
                     {pluginMessage ? <Notice kind={pluginState === "error" ? "danger" : "success"}>{pluginMessage}</Notice> : null}
                   </>

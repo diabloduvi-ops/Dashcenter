@@ -787,6 +787,74 @@ textarea:focus-visible {
   margin-top: 9px;
 }
 
+.epic-games {
+  padding: 10px 12px 12px;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+}
+
+.epic-games__grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr));
+}
+
+.epic-game {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 180ms ease;
+}
+
+.epic-game:hover { border-color: var(--accent); }
+.epic-game:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.epic-game__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  max-height: 200px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.epic-game__art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.epic-game__art img[hidden] { display: none; }
+
+.epic-game__body {
+  display: grid;
+  gap: 4px;
+  padding: 9px 10px 11px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.epic-game__body small, .epic-games > small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.epic-game__now, .epic-game__next { font-size: 12px; font-weight: 650; }
+.epic-game__now { color: color-mix(in srgb, var(--accent) 68%, var(--text)); }
+.epic-game__next { color: var(--muted); }
+
 .steam-deals-summary svg {
   filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 44%, transparent));
 }

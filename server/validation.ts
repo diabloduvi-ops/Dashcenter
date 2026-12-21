@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { epicGamesConfigSchema } from "./epic-games.js";
 import type { DashboardData } from "../shared/types.js";
 import {
   APPEARANCE_VERSION,
@@ -18,10 +19,13 @@ const status = z.enum(["healthy", "unhealthy", "checking", "unknown"]);
 const statusSource = z.enum(["http", "docker", "uptime-kuma"]);
 
 export const servicePluginSchema = z.object({
-  type: z.enum(["beszel", "portainer", "proxmox", "uptime-kuma", "jellyfin", "plex", "mikrotik", "radarr", "sonarr", "lidarr", "prowlarr", "bazarr", "qbittorrent", "nginx-proxy-manager", "steam-wishlist"]),
+  type: z.enum(["beszel", "portainer", "proxmox", "uptime-kuma", "jellyfin", "plex", "mikrotik", "radarr", "sonarr", "lidarr", "prowlarr", "bazarr", "qbittorrent", "nginx-proxy-manager", "steam-wishlist", "epic-games"]),
   enabled: z.boolean().default(true),
   presentation: z.enum(["summary", "expanded"]).default("expanded"),
   config: z.record(z.string().max(200), z.unknown()).default({}),
+}).refine((plugin) => plugin.type !== "epic-games" || epicGamesConfigSchema.safeParse(plugin.config).success, {
+  message: "Invalid Epic Games settings. Use a two-letter country code and a boolean for upcoming games.",
+  path: ["config"],
 });
 
 export const serviceSchema = z.object({

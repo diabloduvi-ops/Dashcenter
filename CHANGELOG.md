@@ -4,6 +4,12 @@ All notable Dashcenter changes are recorded here. The project follows [Semantic 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-21
+
+### Added
+
+- Added the Epic Games free games service plugin. Select a country, see free games with local start and end times, and optionally include upcoming promotions. The plugin works without an Epic account or API key.
+
 ## [1.0.10] - 2026-12-21
 
 ### Documentation
