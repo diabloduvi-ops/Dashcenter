@@ -15,7 +15,7 @@ const PUBLIC_WIDGET_KEYS: Partial<Record<DashboardWidget["type"], readonly strin
   "media-activity": ["serviceIds", "maxSessions", "showArtwork", "label"],
   "network-traffic": ["serviceId", "label"],
   docker: ["display", "label"],
-  "custom-api": ["label"],
+  "custom-api": ["label", "mode"],
   "calendar-agenda": ["label", "daysAhead", "maxEvents"],
   "feed-reader": ["label", "mode", "maxItems", "maxAgeDays", "showImages"],
   beszel: ["label"],
@@ -42,7 +42,7 @@ function publicWidgetConfig(widget: DashboardWidget, visibleServiceIds: Set<stri
 
   // The client needs a truthy URL to render these cards, but it never uses the
   // actual endpoint: their requests go through the server-side widget route.
-  if ((widget.type === "custom-api" || widget.type === "beszel") && widget.config.url) {
+  if ((widget.type === "custom-api" && (widget.config.url || widget.config.endpoint)) || (widget.type === "beszel" && widget.config.url)) {
     config.url = "configured";
   }
   return config;

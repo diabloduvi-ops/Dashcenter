@@ -46,6 +46,8 @@ import { epicGamesConfigSchema, fetchEpicGamesPlugin } from "./epic-games.js";
 import { fetchSteamWishlistPlugin, normalizeSteamId, testSteamWishlistConnection } from "./steam-wishlist.js";
 import { fetchSystemResources, selectSystemResourceDockerConnection } from "./system-resources.js";
 import { fetchUptimeKumaPlugin, testUptimeKumaConnection } from "./uptime-kuma.js";
+import { apiEndpoint } from "../shared/custom-api.js";
+import { encodeHeaders, headerUpdate, resolveHeaders, storedHeaders } from "./api-headers.js";
 import { fetchCustomApiWidget } from "./custom-api.js";
 import { publishedDashboard, publishedWeatherLocation } from "./public-dashboard.js";
 import { createStarterDashboard } from "./seed.js";
@@ -1216,6 +1218,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     const widget = findWidget(database, id);
     if (!widget) return reply.code(404).send({ error: "Widget not found" });
     const credentials = getWidgetCredentials(database, id);
+    if (widget.type === "custom-api") return { names: Object.keys(storedHeaders(credentials?.password)) };
     if (widget.type === "feed-reader") {
       const sources = storedFeedSources(credentials?.password ?? "");
       return { feedConfigured: sources.length > 0, sources: sources.map(({ id, name, url }) => ({ id, name: name || new URL(url).hostname })) };
@@ -1234,6 +1237,22 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     const { id } = routeIdSchema.parse(request.params);
     const widget = findWidget(database, id);
     if (!widget) return reply.code(404).send({ error: "Widget not found" });
+    if (widget.type === "custom-api") {
+      const parsed = headerUpdate.safeParse(request.body);
+      if (!parsed.success) return reply.code(400).send({ error: "Check header names, lengths and values. Duplicate and reserved headers are not allowed." });
+      if (parsed.data.endpoint !== apiEndpoint(widget.config)) return reply.code(409).send({ error: "Save the current endpoint before setting headers." });
+      const previous = storedHeaders(getWidgetCredentials(database, id)?.password);
+      let headers: Record<string, string>;
+      try {
+        headers = resolveHeaders(parsed.data.headers, previous);
+      } catch {
+        return reply.code(400).send({ error: "Enter all new header values and keep the total below 8 KB." });
+      }
+      const names = Object.keys(headers);
+      if (names.length) setWidgetCredentials(database, id, { username: "", password: encodeHeaders(headers) });
+      else deleteWidgetCredentials(database, id);
+      return { names };
+    }
     if (widget.type === "calendar-agenda") {
       const body = calendarAgendaCredentialsSchema.parse(request.body);
       const previous = getWidgetCredentials(database, id);
@@ -1386,11 +1405,16 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       return reply.code(404).send({ error: "Enabled custom API widget not found" });
     }
     try {
-      return await fetchCustomApiWidget(widget);
-    } catch (error) {
-      return reply.code(502).send({
-        error: error instanceof Error ? error.message : "Custom API request failed",
-      });
+      const password = getWidgetCredentials(database, id)?.password;
+      const result = await fetchCustomApiWidget(widget, storedHeaders(password));
+      const current = findWidget(database, id);
+      if (!current?.enabled || current.type !== widget.type || apiEndpoint(current.config) !== apiEndpoint(widget.config)
+        || getWidgetCredentials(database, id)?.password !== password) {
+        return reply.code(409).send({ error: "Widget changed during refresh" });
+      }
+      return reply.header("Cache-Control", "no-store").send(result);
+    } catch {
+      return reply.code(502).send({ error: "Custom API request failed" });
     }
   });
 

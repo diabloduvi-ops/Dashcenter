@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { apiEndpoint, type ApiListItem } from "../shared/custom-api.js";
 import type { LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
 import { request as httpRequest } from "node:http";
@@ -17,7 +20,8 @@ const cache = new Map<string, { expiresAt: number; response: CustomApiResponse }
 
 export interface CustomApiResponse {
   label: string;
-  value: unknown;
+  value?: unknown;
+  items?: ApiListItem[];
   updatedAt: string;
 }
 
@@ -85,11 +89,12 @@ async function validateTarget(target: URL, allowedPrivateHosts: string[]): Promi
 }
 
 const LIMIT_ERROR = "Custom API response is larger than 1 MB.";
-const HEADERS = { Accept: "application/json", "User-Agent": "Dashcenter/0.1 custom-api" };
+const HEADERS = { accept: "application/json", "User-Agent": "Dashcenter/0.1 custom-api" };
 
-async function fetchApiText(target: URL, pinned: LookupAddress | undefined, signal: AbortSignal): Promise<string> {
+async function fetchApiText(target: URL, pinned: LookupAddress | undefined, signal: AbortSignal, requestHeaders: Record<string, string>): Promise<string> {
+  const headers = { ...HEADERS, ...requestHeaders };
   if (!pinned) {
-    const response = await fetchWithoutRedirect(target, { signal, headers: HEADERS });
+    const response = await fetchWithoutRedirect(target, { signal, headers });
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       throw new Error(`Custom API returned HTTP ${response.status}.`);
@@ -106,7 +111,7 @@ async function fetchApiText(target: URL, pinned: LookupAddress | undefined, sign
       family: pinned.family,
       lookup: (_host, _options, callback) => callback(null, pinned.address, pinned.family),
       signal,
-      headers: HEADERS,
+      headers,
     }, (response) => {
       const status = response.statusCode ?? 502;
       if (status < 200 || status >= 300) {
@@ -160,9 +165,15 @@ function stringArray(value: unknown): string[] {
     : [];
 }
 
-export async function fetchCustomApiWidget(widget: DashboardWidget): Promise<CustomApiResponse> {
+const listSchema = z.array(z.object({
+  label: z.string().trim().min(1).max(160),
+  value: z.union([z.string().max(512), z.number(), z.boolean()]),
+  status: z.enum(["ok", "warning", "error"]),
+})).max(100);
+
+export async function fetchCustomApiWidget(widget: DashboardWidget, headers: Record<string, string> = {}): Promise<CustomApiResponse> {
   const config = widget.config;
-  const endpoint = typeof config.url === "string" ? config.url : typeof config.endpoint === "string" ? config.endpoint : "";
+  const endpoint = apiEndpoint(config);
   if (!isHttpUrl(endpoint)) throw new Error("Custom API widget URL must use http:// or https://.");
   const target = new URL(endpoint);
   if (target.username || target.password) throw new Error("Custom API URLs cannot contain embedded credentials.");
@@ -177,19 +188,41 @@ export async function fetchCustomApiWidget(widget: DashboardWidget): Promise<Cus
     typeof config.cacheSeconds === "number" && Number.isFinite(config.cacheSeconds)
       ? Math.max(10, Math.min(3600, Math.round(config.cacheSeconds)))
       : 60;
-  const cacheKey = JSON.stringify([widget.id, target.href, valuePath, allowedPrivateHosts, label]);
+  const list = config.mode === "list";
+  const identity = createHash("sha256").update(JSON.stringify(headers)).digest("hex");
+  const cacheKey = JSON.stringify([widget.id, target.href, valuePath, allowedPrivateHosts, label, list, identity, cacheSeconds]);
   const cached = cache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.response;
 
   const pinned = await validateTarget(target, allowedPrivateHosts);
-  const text = await fetchApiText(target, pinned, signal);
+  const text = await fetchApiText(target, pinned, signal, headers);
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
     throw new Error("Custom API did not return valid JSON.");
   }
-  const result = { label, value: extractPath(json, valuePath), updatedAt: new Date().toISOString() };
+  const value = extractPath(json, valuePath);
+  const updatedAt = new Date().toISOString();
+  let result: CustomApiResponse;
+  if (list) {
+    if (!Array.isArray(value) || value.length > 100) throw new Error("Expected up to 100 API rows.");
+    const parsed = listSchema.safeParse(value);
+    if (!parsed.success) throw new Error("Invalid API list format.");
+    result = { label, items: parsed.data, updatedAt };
+  } else {
+    result = { label, value, updatedAt };
+  }
+  // Reject accidental echoes from upstream debug endpoints, including bare bearer tokens.
+  if (Object.keys(headers).length) {
+    const output = JSON.stringify(list ? result.items : result.value) ?? "";
+    for (const [name, raw] of Object.entries(headers)) {
+      const secret = name === "authorization" ? raw.replace(/^(Bearer|Basic) +/i, "") : raw;
+      if (secret.length >= 4 && output.includes(JSON.stringify(secret).slice(1, -1))) {
+        throw new Error("API response contains a request header value.");
+      }
+    }
+  }
   cacheValue(cache, cacheKey, { expiresAt: Date.now() + cacheSeconds * 1000, response: result }, 64);
   return result;
 }
