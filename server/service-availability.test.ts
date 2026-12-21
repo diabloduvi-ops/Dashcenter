@@ -70,9 +70,19 @@ test("service availability summarizes visible monitored services and orders prob
   ]);
 });
 
+test("TLS renewals need attention after outages and before pending checks", () => {
+  const result = summarizeServiceAvailability([group("Example", 0, [
+    service("ok", "healthy"), service("soon", "warning"), service("offline", "unhealthy"), service("pending", "checking"),
+  ])]);
+  assert.equal(result.healthy + result.warning, 2);
+  assert.equal(result.unhealthy, 1);
+  assert.deepEqual(result.issues.map((item) => item.service.id), ["offline", "soon", "pending"]);
+});
+
 test("service availability has a clear empty and all-online result", () => {
   assert.deepEqual(summarizeServiceAvailability([]), {
     total: 0,
+    warning: 0,
     healthy: 0,
     unhealthy: 0,
     checking: 0,

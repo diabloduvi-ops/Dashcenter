@@ -157,6 +157,8 @@ test("existing databases are migrated without losing legacy groups", () => {
       .prepare("PRAGMA table_info(dashboard_services)")
       .all() as Array<{ name: string }>;
     assert.ok(serviceColumns.some((column) => column.name === "status_source"));
+    assert.ok(serviceColumns.some((column) => column.name === "status_config"));
+    assert.ok(serviceColumns.some((column) => column.name === "tls_expires_at"));
 
     const legacyGroup = readDashboard(database).groups.find((group) => group.id === "legacy-group");
     assert.ok(legacyGroup);

@@ -73,6 +73,7 @@ import {
   normalizeGridRowSpan,
   reconcileDashboardGrid,
 } from "../../shared/dashboard-grid";
+import { tlsDaysLeft } from "../../shared/status-check";
 import { summarizeServiceAvailability } from "../../shared/service-availability";
 import type { DashboardData, DashboardGridItem, DashboardGroup, DashboardService, DashboardWidget, EpicGamesPayload, ServiceGroupDirection } from "../../shared/types";
 import { DASHCENTER_RELEASE } from "../../shared/version";
@@ -151,7 +152,9 @@ function statusLabel(service: DashboardService) {
   if (!service.statusCheck) return "Status check disabled";
   switch (service.status) {
     case "healthy":
-      return "Service is reachable";
+      return service.tlsExpiresAt ? "Online · TLS certificate expires " + new Date(service.tlsExpiresAt).toLocaleString() : "Service is reachable";
+    case "warning":
+      return service.tlsExpiresAt ? "TLS certificate expires " + new Date(service.tlsExpiresAt).toLocaleString() : "TLS certificate expires soon";
     case "unhealthy":
       return service.statusMessage || "Service is unavailable";
     case "checking":
@@ -166,6 +169,8 @@ function serviceStatusText(service: DashboardService) {
   switch (service.status) {
     case "healthy":
       return "Online";
+    case "warning":
+      return service.tlsExpiresAt ? `TLS ${tlsDaysLeft(service.tlsExpiresAt)}d` : "TLS due";
     case "unhealthy":
       return "Down";
     case "checking":
@@ -183,7 +188,7 @@ function ServiceRow({ service, openInNewTab }: { service: DashboardService; open
         href={service.href || undefined}
         target={openInNewTab ? "_blank" : undefined}
         rel={openInNewTab ? "noreferrer" : undefined}
-        aria-label={`${service.name}: ${service.description}`}
+        aria-label={`${service.name}: ${service.description}${service.statusCheck ? " · " + statusLabel(service) : ""}`}
       >
         <ServiceIcon icon={service.icon} name={service.name} />
         <span className="service-copy">
@@ -239,10 +244,11 @@ function GroupBlock({
   openInNewTab: boolean;
 }) {
   const monitored = group.services.filter((service) => service.statusCheck);
-  const healthy = monitored.filter((service) => service.status === "healthy").length;
+  const warning = monitored.filter((service) => service.status === "warning").length;
+  const healthy = warning + monitored.filter((service) => service.status === "healthy").length;
   const checking = monitored.filter((service) => service.status === "checking" || service.status === "unknown").length;
   const unhealthy = monitored.filter((service) => service.status === "unhealthy").length;
-  const tone = unhealthy > 0 ? "unhealthy" : checking > 0 ? "checking" : monitored.length > 0 ? "healthy" : "unknown";
+  const tone = unhealthy > 0 ? "unhealthy" : warning > 0 ? "warning" : checking > 0 ? "checking" : monitored.length > 0 ? "healthy" : "unknown";
   const direction = group.direction === "vertical" ? "vertical" : "horizontal";
   const serviceCountLabel = `${group.services.length} ${group.services.length === 1 ? "service" : "services"}`;
   return (
@@ -832,7 +838,7 @@ function FeedReaderWidget({ widget, locale }: { widget: DashboardWidget; locale:
 function DockerStatusWidget({ widget, groups }: { widget: DashboardWidget; groups: DashboardGroup[] }) {
   const services = groups
     .flatMap((group) => group.services)
-    .filter((service) => service.statusCheck && Boolean(service.dockerServer));
+    .filter((service) => service.statusCheck && Boolean(service.dockerServer) && (!service.statusSource || service.statusSource === "docker"));
   const healthy = services.filter((service) => service.status === "healthy").length;
   const unhealthy = services.filter((service) => service.status === "unhealthy").length;
   const checking = services.filter((service) => service.status === "checking" || service.status === "unknown").length;
@@ -1860,9 +1866,11 @@ function ServiceAvailabilityWidget({
   const rootRef = useRef<HTMLDivElement>(null);
   const summary = useMemo(() => summarizeServiceAvailability(groups), [groups]);
   const pending = summary.checking + summary.unknown;
-  const attention = summary.unhealthy + pending;
+  const online = summary.healthy + summary.warning;
+  const attention = summary.unhealthy + summary.warning + pending;
   const tone = summary.unhealthy > 0
     ? "unhealthy"
+    : summary.warning > 0 ? "warning"
     : pending > 0
       ? "checking"
       : summary.total > 0
@@ -1871,12 +1879,13 @@ function ServiceAvailabilityWidget({
   const statusText = summary.total === 0
     ? "No checks"
     : [
-      summary.healthy ? `${summary.healthy} online` : "",
+      online ? `${online} online` : "",
+      summary.warning ? `${summary.warning} TLS due` : "",
       summary.unhealthy ? `${summary.unhealthy} down` : "",
       summary.checking ? `${summary.checking} checking` : "",
       summary.unknown ? `${summary.unknown} unknown` : "",
     ].filter(Boolean).join(" · ");
-  const mobileCount = summary.unhealthy || pending || summary.healthy;
+  const mobileCount = summary.unhealthy || summary.warning || pending || online;
   const panelId = `service-availability-${widget.id}`;
 
   useEffect(() => {
@@ -1919,7 +1928,7 @@ function ServiceAvailabilityWidget({
             <span>{summary.total} monitored</span>
           </header>
           <div className="service-availability-panel__counts" aria-label="Status counts">
-            <span data-status="healthy"><strong>{summary.healthy}</strong><small>Online</small></span>
+            <span data-status="healthy"><strong>{online}</strong><small>Online</small></span>
             <span data-status="unhealthy"><strong>{summary.unhealthy}</strong><small>Down</small></span>
             <span data-status="checking"><strong>{summary.checking}</strong><small>Checking</small></span>
             <span data-status="unknown"><strong>{summary.unknown}</strong><small>Unknown</small></span>
@@ -1962,9 +1971,11 @@ function ServiceHealthWidget({
   openInNewTab: boolean;
 }) {
   const summary = useMemo(() => summarizeServiceAvailability(groups), [groups]);
-  const attention = summary.unhealthy + summary.checking + summary.unknown;
+  const online = summary.healthy + summary.warning;
+  const attention = summary.unhealthy + summary.warning + summary.checking + summary.unknown;
   const tone = summary.unhealthy > 0
     ? "unhealthy"
+    : summary.warning > 0 ? "warning"
     : attention > 0
       ? "checking"
       : summary.total > 0
@@ -1975,10 +1986,10 @@ function ServiceHealthWidget({
       <header className="service-health-card__header">
         <span className="service-health-card__icon"><ShieldCheck size={22} /></span>
         <span><small>Service overview</small><h2>Service health</h2></span>
-        <span className="service-health-card__state"><i />{summary.total ? `${summary.healthy}/${summary.total} online` : "No checks"}</span>
+        <span className="service-health-card__state"><i />{summary.total ? `${online}/${summary.total} online` : "No checks"}</span>
       </header>
       <div className="service-health-card__counts" aria-label="Service health totals">
-        <span data-status="healthy"><strong>{summary.healthy}</strong><small>Online</small></span>
+        <span data-status="healthy"><strong>{online}</strong><small>Online</small></span>
         <span data-status="unhealthy"><strong>{summary.unhealthy}</strong><small>Down</small></span>
         <span data-status="checking"><strong>{summary.checking}</strong><small>Checking</small></span>
         <span data-status="unknown"><strong>{summary.unknown}</strong><small>Unknown</small></span>

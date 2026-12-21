@@ -1,4 +1,6 @@
 import type { DashboardService, DockerConnection, ServiceStatus } from "../shared/types.js";
+import { checkSettingsError } from "../shared/status-check.js";
+import { checkHttps, checkPing, checkTcp } from "./network-checks.js";
 import type { AppDatabase } from "./database.js";
 import { getServiceCredentials, readDashboard, updateServiceStatuses } from "./database.js";
 import { getDockerContainerStatus } from "./docker.js";
@@ -8,6 +10,7 @@ export interface ServiceHealthUpdate {
   id: string;
   status: ServiceStatus;
   message?: string;
+  tlsExpiresAt?: string;
 }
 
 export interface HealthRefreshCoordinator<T> {
@@ -102,6 +105,14 @@ export async function checkServiceHealth(
   uptimeKumaCredentials?: UptimeKumaCredentials,
 ): Promise<ServiceHealthUpdate> {
   const source = service.statusSource ?? (service.dockerServer || service.container ? "docker" : "http");
+  const invalid = checkSettingsError({ ...service, statusSource: source });
+  if (invalid) return { id: service.id, status: "unknown", message: invalid };
+  const { host, port, tlsWarningDays } = service.statusConfig ?? {};
+  if (source === "tcp") return { id: service.id, ...await checkTcp(host!, port!) };
+  if (source === "ping") return { id: service.id, ...await checkPing(host!) };
+  if (source === "http" && tlsWarningDays !== undefined) {
+    return { id: service.id, ...await checkHttps(service.href, tlsWarningDays) };
+  }
   if (source === "uptime-kuma") return checkUptimeKumaService(service, uptimeKumaCredentials);
   if (source === "http") return checkWebService(service);
 
@@ -222,13 +233,26 @@ export function createHealthRefreshCoordinator<T>(
 export async function refreshServiceHealth(database: AppDatabase): Promise<ServiceHealthUpdate[]> {
   const dashboard = readDashboard(database);
   const services = dashboard.groups.flatMap((group) => group.services).filter((service) => service.statusCheck);
-  const updates = await Promise.all(services.map((service) => {
+  const updates: ServiceHealthUpdate[] = [];
+  // Bound simultaneous sockets and ping processes even for large boards.
+  const check = async (service: DashboardService) => {
     const stored = service.statusSource === "uptime-kuma"
       ? getServiceCredentials(database, service.id, "uptime-kuma")
       : undefined;
     const credentials = stored ? { apiKey: stored.password } : undefined;
-    return checkServiceHealth(service, dashboard.connections, credentials);
+    try {
+      return await checkServiceHealth(service, dashboard.connections, credentials);
+    } catch {
+      return { id: service.id, status: "unknown" as const, message: "Status check unavailable." };
+    }
+  };
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(8, services.length) }, async () => {
+    while (next < services.length) {
+      const index = next++;
+      updates[index] = await check(services[index]);
+    }
   }));
-  updateServiceStatuses(database, updates);
+  if (!updateServiceStatuses(database, updates, dashboard.revision)) return [];
   return updates;
 }
