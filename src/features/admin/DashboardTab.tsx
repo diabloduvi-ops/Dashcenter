@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
@@ -35,6 +36,7 @@ export function DashboardTab({
   onOpenServices,
   onOpenWidgets,
 }: DashboardTabProps) {
+  const t = useTranslation();
   const [baseline, setBaseline] = useState(() => cloneDashboard(data));
   const [draft, setDraft] = useState(() => cloneDashboard(data));
   const [past, setPast] = useState<DashboardData[]>([]);
@@ -95,9 +97,9 @@ export function DashboardTab({
     setError("");
     try {
       const next = { ...draft, settings: { ...draft.settings, title: draft.settings.title.trim() } };
-      const saved = await onCommit(next, "Dashboard saved");
+      const saved = await onCommit(next, t("Dashboard saved"));
       if (!saved) {
-        setError("Could not save the dashboard.");
+        setError(t("Could not save the dashboard."));
         return;
       }
       setBaseline(cloneDashboard(next));
@@ -105,7 +107,7 @@ export function DashboardTab({
       setPast([]);
       setFuture([]);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Could not save the dashboard.");
+      setError(requestError instanceof Error ? requestError.message : t("Could not save the dashboard."));
     } finally {
       setSaving(false);
     }
@@ -118,14 +120,14 @@ export function DashboardTab({
   ];
 
   return (
-    <section className="admin-dashboard-editor" aria-label="Dashboard layout workspace">
+    <section className="admin-dashboard-editor" aria-label={t("Dashboard layout workspace")}>
       <header className="admin-dashboard-editor__topbar">
         <span className="admin-dashboard-editor__title">
-          <h1>Dashboard</h1>
-          <small>Arrange services and widgets</small>
+          <h1>{t("Dashboard")}</h1>
+          <small>{t("Arrange services and widgets")}</small>
         </span>
 
-        <div className="admin-dashboard-editor__viewports" role="radiogroup" aria-label="Dashboard preview size">
+        <div className="admin-dashboard-editor__viewports" role="radiogroup" aria-label={t("Dashboard preview size")}>
           {viewportOptions.map((option) => {
             const Icon = option.icon;
             return (
@@ -137,31 +139,31 @@ export function DashboardTab({
                 onClick={() => setPreviewMode(option.value)}
               >
                 <Icon size={15} />
-                <span>{option.label}</span>
+                <span>{t(option.label)}</span>
               </button>
             );
           })}
         </div>
 
         <div className="admin-dashboard-editor__actions">
-          <button className="ui-button ui-button--secondary" type="button" onClick={onClose} aria-label="Close editor" title="Close editor">
-            <X size={16} /> Close editor
+          <button className="ui-button ui-button--secondary" type="button" onClick={onClose} aria-label={t("Close editor")} title={t("Close editor")}>
+            <X size={16} /> {t("Close editor")}
           </button>
           <button className="ui-button ui-button--primary" type="button" onClick={() => void save()} disabled={!dirty || saving || !nameValid}>
-            <Save size={16} /> {saving ? "Saving…" : "Save changes"}
+            <Save size={16} /> {saving ? t("Saving…") : t("Save changes")}
           </button>
         </div>
       </header>
 
       <div className="admin-dashboard-editor__body">
         <div className="admin-dashboard-editor__canvas-bar">
-          <button type="button" onClick={undo} disabled={!past.length || saving} aria-label="Undo dashboard change"><Undo2 size={16} /></button>
-          <button type="button" onClick={redo} disabled={!future.length || saving} aria-label="Redo dashboard change"><Redo2 size={16} /></button>
+          <button type="button" onClick={undo} disabled={!past.length || saving} aria-label={t("Undo dashboard change")}><Undo2 size={16} /></button>
+          <button type="button" onClick={redo} disabled={!future.length || saving} aria-label={t("Redo dashboard change")}><Redo2 size={16} /></button>
           <label className="admin-dashboard-editor__name-field">
-            <span>Dashboard name</span>
+            <span>{t("Dashboard name")}</span>
             <input
               className="ui-input"
-              aria-label="Dashboard name"
+              aria-label={t("Dashboard name")}
               aria-invalid={!nameValid}
               maxLength={120}
               required
@@ -169,15 +171,28 @@ export function DashboardTab({
               onChange={(event) => changeDraft({ ...draft, settings: { ...draft.settings, title: event.target.value } })}
             />
           </label>
+          <label className="admin-dashboard-editor__language">
+            <span>{t("Interface language")}</span>
+            <select className="ui-input ui-select" value={draft.settings.language} disabled={saving}
+              onChange={(event) => changeDraft({ ...draft, settings: { ...draft.settings, language: event.target.value } })}>
+              {!["en", "sk", "cs", "de"].includes(draft.settings.language) ? (
+                <option value={draft.settings.language}>{draft.settings.language}</option>
+              ) : null}
+              <option value="en" lang="en">English</option>
+              <option value="sk" lang="sk">Slovenčina</option>
+              <option value="cs" lang="cs">Čeština</option>
+              <option value="de" lang="de">Deutsch</option>
+            </select>
+          </label>
           <label className="admin-dashboard-editor__privacy">
             <input type="checkbox" checked={draft.settings.requireSignIn} onChange={(event) => changeDraft({ ...draft, settings: { ...draft.settings, requireSignIn: event.target.checked } })} />
-            Require sign-in to view
+            {t("Require sign-in to view")}
           </label>
           <span className={dirty ? "is-dirty" : ""}>
             <CheckCircle2 size={14} />
-            {!nameValid ? "Enter a dashboard name" : saving ? "Saving dashboard…" : dirty ? "Unsaved changes" : "Dashboard saved on server"}
+            {!nameValid ? t("Enter a dashboard name") : saving ? t("Saving dashboard…") : dirty ? t("Unsaved changes") : t("Dashboard saved on server")}
           </span>
-          {dirty ? <button className="admin-dashboard-editor__cancel" type="button" onClick={cancel} disabled={saving}>Reset changes</button> : null}
+          {dirty ? <button className="admin-dashboard-editor__cancel" type="button" onClick={cancel} disabled={saving}>{t("Reset changes")}</button> : null}
         </div>
 
         <DashboardView

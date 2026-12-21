@@ -5,6 +5,9 @@ import { DashboardView } from "./components/DashboardView";
 import { DashcenterMark } from "./components/DashcenterMark";
 import { AdminEditor } from "./features/admin/AdminEditor";
 import { ApiError, getAuthState, getDashboard } from "./lib/api";
+import { interfaceLanguage } from "../shared/ui-language";
+import { LanguageContext } from "./i18n/context";
+import { translator } from "./i18n/translate";
 import { AuthGate } from "./features/admin/AuthGate";
 
 export function App() {
@@ -59,43 +62,51 @@ export function App() {
     void refresh();
   }, [refresh]);
 
-  if (auth.needsSetup) return <AuthGate auth={auth} onRefresh={refresh} />;
+  const language = interfaceLanguage(data?.settings.language ?? auth.language);
+  const t = translator(language);
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
 
-  if (!data) {
-    if (auth.requireSignIn && !auth.authenticated && !auth.devBypass) {
-      return <AuthGate auth={auth} onRefresh={refresh} />;
+  function renderPage() {
+    if (auth.needsSetup) return <AuthGate auth={auth} onRefresh={refresh} />;
+
+    if (!data) {
+      if (auth.requireSignIn && !auth.authenticated && !auth.devBypass) {
+        return <AuthGate auth={auth} onRefresh={refresh} />;
+      }
+      return (
+        <main className="boot-screen">
+          <div className="boot-brand"><DashcenterMark className="boot-brand__mark" size={32} /><strong>Dashcenter</strong></div>
+          {error ? (
+            <div className="boot-error">
+              <strong>{t("Dashboard unavailable")}</strong>
+              <p>{t(error)}</p>
+              <button type="button" onClick={() => void refresh()}>{t("Try again")}</button>
+            </div>
+          ) : <span className="boot-loader" aria-label={t("Loading dashboard")} />}
+        </main>
+      );
     }
-    return (
-      <main className="boot-screen">
-        <div className="boot-brand"><DashcenterMark className="boot-brand__mark" size={32} /><strong>Dashcenter</strong></div>
-        {error ? (
-          <div className="boot-error">
-            <strong>Dashboard unavailable</strong>
-            <p>{error}</p>
-            <button type="button" onClick={() => void refresh()}>Try again</button>
-          </div>
-        ) : <span className="boot-loader" aria-label="Loading dashboard" />}
-      </main>
-    );
-  }
 
-  if (location.pathname.startsWith("/admin")) {
+    if (location.pathname.startsWith("/admin")) {
+      return (
+        <AdminEditor
+          data={data}
+          auth={auth}
+          onDataChange={setData}
+          onRefresh={refresh}
+          onExit={() => navigate("/")}
+        />
+      );
+    }
+
     return (
-      <AdminEditor
+      <DashboardView
         data={data}
-        auth={auth}
-        onDataChange={setData}
-        onRefresh={refresh}
-        onExit={() => navigate("/")}
+        onOpenSettings={() => navigate("/admin")}
+        onRefresh={refreshDashboard}
       />
     );
   }
 
-  return (
-    <DashboardView
-      data={data}
-      onOpenSettings={() => navigate("/admin")}
-      onRefresh={refreshDashboard}
-    />
-  );
+  return <LanguageContext.Provider value={language}>{renderPage()}</LanguageContext.Provider>;
 }

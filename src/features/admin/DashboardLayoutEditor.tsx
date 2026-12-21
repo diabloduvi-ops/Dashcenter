@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import { useEffect, useMemo, useState } from "react";
 import {
   closestCenter,
@@ -87,6 +88,7 @@ function SortableLayoutItem({
   disabled?: boolean;
   onSelect: (id: string) => void;
 }) {
+  const t = useTranslation();
   const sortable = useSortable({ id: item.id, disabled, animateLayoutChanges: () => false });
   const span = normalizeGridColumnSpan(item.columnSpan, columnCount);
   const start = normalizeGridColumnStart(item.columnStart, columnCount, span);
@@ -99,10 +101,10 @@ function SortableLayoutItem({
       : undefined,
     transition: "none",
   } as React.CSSProperties;
-  const label = group?.name ?? (widget ? widgetName(widget) : "Missing item");
+  const label = group?.name ?? (widget ? widgetName(widget) : t("Missing item"));
   const detail = group
     ? `${group.services.length} ${group.services.length === 1 ? "service" : "services"}`
-    : "Dashboard widget";
+    : t("Dashboard widget");
 
   return (
     <article
@@ -132,7 +134,7 @@ function SortableLayoutItem({
           )}
           <span className="admin-layout-item__copy"><strong>{label}</strong><small>{detail}</small></span>
           <span className="admin-layout-item__meta">
-            <em>{start ? `Column ${start}` : "Auto"}</em>
+            <em>{start ? `Column ${start}` : t("Auto")}</em>
             <i>{span}×{rows || "auto"}</i>
           </span>
         </button>
@@ -198,6 +200,7 @@ export function DashboardLayoutEditor({
   onDensityChange,
   onSave,
 }: DashboardLayoutEditorProps) {
+  const t = useTranslation();
   const columns = normalizeDashboardColumnCount(columnCount);
   const items = useMemo(
     () => reconcileDashboardGrid(layout, groups, widgets, columns),
@@ -276,39 +279,39 @@ export function DashboardLayoutEditor({
   const selectedHeight = selected ? normalizeGridRowSpan(selected.rowSpan) : 0;
   const selectedGroup = selected?.kind === "group" ? groupsById.get(selected.referenceId) : undefined;
   const selectedWidget = selected?.kind === "widget" ? widgetsById.get(selected.referenceId) : undefined;
-  const selectedName = selectedGroup?.name ?? (selectedWidget ? widgetName(selectedWidget) : "Board item");
+  const selectedName = selectedGroup?.name ?? (selectedWidget ? widgetName(selectedWidget) : t("Board item"));
 
   return (
     <section className="admin-dashboard-layout-studio" aria-labelledby="dashboard-layout-heading">
       <header className="admin-layout-studio__header">
         <span>
-          <small>Board layout</small>
-          <h2 id="dashboard-layout-heading">Arrange groups and widgets together</h2>
-          <p>Drag a card onto another card to swap their positions. The rest of the board stays still until you drop.</p>
+          <small>{t("Board layout")}</small>
+          <h2 id="dashboard-layout-heading">{t("Arrange groups and widgets together")}</h2>
+          <p>{t("Drag a card onto another card to swap their positions. The rest of the board stays still until you drop.")}</p>
         </span>
         <div>
-          <Button variant="ghost" onClick={tightPack} disabled={disabled}><Sparkles size={14} /> Tight pack</Button>
-          <Button variant="ghost" onClick={reset} disabled={disabled}><RotateCcw size={14} /> Reset</Button>
-          <Button variant="primary" onClick={onSave} disabled={disabled}>{disabled ? "Saving…" : "Save layout"}</Button>
+          <Button variant="ghost" onClick={tightPack} disabled={disabled}><Sparkles size={14} /> {t("Tight pack")}</Button>
+          <Button variant="ghost" onClick={reset} disabled={disabled}><RotateCcw size={14} /> {t("Reset")}</Button>
+          <Button variant="primary" onClick={onSave} disabled={disabled}>{disabled ? t("Saving…") : t("Save layout")}</Button>
         </div>
       </header>
 
       <div className="admin-layout-studio__toolbar">
         <ChoiceButtons
-          label="Board columns"
+          label={t("Board columns")}
           value={columns}
           options={Array.from({ length: 6 }, (_, index) => ({ value: index + 1, label: String(index + 1) }))}
           disabled={disabled}
           onChange={changeColumns}
         />
         <SelectField
-          label="Dashboard density"
+          label={t("Dashboard density")}
           value={density}
           onChange={(value) => onDensityChange(value as DashboardSettings["density"])}
           disabled={disabled}
         >
-          <option value="comfortable">Comfortable</option>
-          <option value="compact">Compact</option>
+          <option value="comfortable">{t("Comfortable")}</option>
+          <option value="compact">{t("Compact")}</option>
         </SelectField>
       </div>
 
@@ -336,7 +339,7 @@ export function DashboardLayoutEditor({
             </SortableContext>
           </DndContext>
         ) : (
-          <div className="admin-layout-studio__empty"><Blocks size={18} /> Add a group or dashboard widget to start arranging the board.</div>
+          <div className="admin-layout-studio__empty"><Blocks size={18} /> {t("Add a group or dashboard widget to start arranging the board.")}</div>
         )}
       </div>
 
@@ -346,22 +349,22 @@ export function DashboardLayoutEditor({
             <span className="admin-layout-inspector__icon">{selected.kind === "widget" ? <Gauge size={16} /> : <LayoutGrid size={16} />}</span>
             <span>
               <strong>{selectedName}</strong>
-              <small>{selected.kind === "widget" ? "Dashboard widget" : "Service group"}</small>
+              <small>{selected.kind === "widget" ? t("Dashboard widget") : t("Service group")}</small>
               <span className="admin-layout-inspector__move">
-                <button type="button" onClick={() => moveSelected(-1)} disabled={disabled || selected.position <= 0}><ChevronLeft size={12} /> Earlier</button>
-                <button type="button" onClick={() => moveSelected(1)} disabled={disabled || selected.position >= items.length - 1}>Later <ChevronRight size={12} /></button>
+                <button type="button" onClick={() => moveSelected(-1)} disabled={disabled || selected.position <= 0}><ChevronLeft size={12} /> {t("Earlier")}</button>
+                <button type="button" onClick={() => moveSelected(1)} disabled={disabled || selected.position >= items.length - 1}>{t("Later")} <ChevronRight size={12} /></button>
               </span>
             </span>
           </header>
           <ChoiceButtons
-            label="Width"
+            label={t("Width")}
             value={selectedWidth}
             options={Array.from({ length: Math.min(columns, MAX_GRID_COLUMN_SPAN) }, (_, index) => ({ value: index + 1, label: `${index + 1} column${index ? "s" : ""}` }))}
             disabled={disabled}
             onChange={(columnSpan) => changeSelected({ columnSpan, columnStart: normalizeGridColumnStart(selectedStart, columns, columnSpan) })}
           />
           <ChoiceButtons
-            label="Height"
+            label={t("Height")}
             value={selectedHeight}
             options={[
               { value: AUTO_GRID_ROW_SPAN, label: "Auto" },
@@ -371,7 +374,7 @@ export function DashboardLayoutEditor({
             onChange={(rowSpan) => changeSelected({ rowSpan })}
           />
           <ChoiceButtons
-            label="Start column"
+            label={t("Start column")}
             value={selectedStart}
             options={[
               { value: AUTO_GRID_COLUMN_START, label: "Auto" },
@@ -383,7 +386,7 @@ export function DashboardLayoutEditor({
         </aside>
       ) : null}
 
-      <p className="admin-layout-studio__note">Desktop keeps the saved board. Tablet reduces the available columns and mobile follows the same saved order in one column.</p>
+      <p className="admin-layout-studio__note">{t("Desktop keeps the saved board. Tablet reduces the available columns and mobile follows the same saved order in one column.")}</p>
     </section>
   );
 }

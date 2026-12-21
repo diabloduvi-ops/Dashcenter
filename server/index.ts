@@ -46,6 +46,7 @@ import { epicGamesConfigSchema, fetchEpicGamesPlugin } from "./epic-games.js";
 import { fetchSteamWishlistPlugin, normalizeSteamId, testSteamWishlistConnection } from "./steam-wishlist.js";
 import { fetchSystemResources, selectSystemResourceDockerConnection } from "./system-resources.js";
 import { fetchUptimeKumaPlugin, testUptimeKumaConnection } from "./uptime-kuma.js";
+import { interfaceLanguage } from "../shared/ui-language.js";
 import { apiEndpoint } from "../shared/custom-api.js";
 import { encodeHeaders, headerUpdate, resolveHeaders, storedHeaders } from "./api-headers.js";
 import { fetchCustomApiWidget } from "./custom-api.js";
@@ -575,7 +576,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   app.get("/api/auth/state", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
-    return { ...auth.state(request), requireSignIn: requiresSignIn() };
+    const row = privacySettings.get() as { payload: string } | undefined;
+    const settings = row ? JSON.parse(row.payload) : {};
+    return { ...auth.state(request), requireSignIn: settings.requireSignIn === true, language: interfaceLanguage(settings.language) };
   });
 
   app.post("/api/auth/setup", async (request, reply) => {

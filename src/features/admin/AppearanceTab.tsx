@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import { ChangeEvent, useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -80,13 +81,14 @@ function ColorFields({ fields, appearance, onChange }: {
   appearance: DashboardAppearance;
   onChange: (key: keyof AppearanceColors, value: string) => void;
 }) {
+  const t = useTranslation();
   return (
     <div className="admin-semantic-colors">
       {fields.map(({ key, label }) => (
         <label className="admin-color-field" key={key}>
-          <span>{label}</span>
-          <input aria-label={`${label} color picker`} type="color" value={appearance.colors[key]} onChange={(event) => onChange(key, event.target.value)} />
-          <input aria-label={`${label} hex value`} className="ui-input" value={appearance.colors[key]} onChange={(event) => onChange(key, event.target.value)} />
+          <span>{t(label)}</span>
+          <input aria-label={`${t(label)} color picker`} type="color" value={appearance.colors[key]} onChange={(event) => onChange(key, event.target.value)} />
+          <input aria-label={`${t(label)} hex value`} className="ui-input" value={appearance.colors[key]} onChange={(event) => onChange(key, event.target.value)} />
         </label>
       ))}
     </div>
@@ -94,6 +96,7 @@ function ColorFields({ fields, appearance, onChange }: {
 }
 
 export function AppearanceTab({ data, onCommit }: AppearanceTabProps) {
+  const t = useTranslation();
   const initialPreset = data.settings.appearance.preset === "custom" ? "forest" : data.settings.appearance.preset;
   const [draft, setDraft] = useState<DashboardSettings>(() => structuredClone(data.settings));
   const [selectedPreset, setSelectedPreset] = useState<AppearancePresetId>(initialPreset);
@@ -136,8 +139,8 @@ export function AppearanceTab({ data, onCommit }: AppearanceTabProps) {
     setBusy(true);
     setError("");
     try {
-      const saved = await onCommit({ ...data, settings: draft }, "Appearance saved");
-      if (!saved) setError("Could not save appearance. Your preview changes are still available.");
+      const saved = await onCommit({ ...data, settings: draft }, t("Appearance saved"));
+      if (!saved) setError(t("Could not save appearance. Your preview changes are still available."));
     } finally {
       setBusy(false);
     }
@@ -154,11 +157,11 @@ export function AppearanceTab({ data, onCommit }: AppearanceTabProps) {
       form.append("file", file);
       const result = await apiRequest<UploadResult>("/api/appearance/background", { method: "POST", body: form });
       const backgroundUrl = uploadUrl(result);
-      if (!backgroundUrl) throw new Error("The server did not return the uploaded image URL.");
+      if (!backgroundUrl) throw new Error(t("The server did not return the uploaded image URL."));
       setDraft((current) => ({ ...current, backgroundUrl }));
       setUploadMessage("Image uploaded. Save appearance to publish it.");
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Could not upload this image.");
+      setError(requestError instanceof Error ? requestError.message : t("Could not upload this image."));
     } finally {
       setUploading(false);
       event.target.value = "";
@@ -168,11 +171,11 @@ export function AppearanceTab({ data, onCommit }: AppearanceTabProps) {
   return (
     <section className="admin-appearance-workspace">
       <header className="admin-appearance-workspace__topbar">
-        <span><h1>Appearance</h1><small>Shape the visual system without changing dashboard content</small></span>
-        <span className="admin-appearance-workspace__state"><StatusPill state={dirty ? "warning" : "success"}>{dirty ? "Unsaved preview" : "Saved"}</StatusPill></span>
+        <span><h1>{t("Appearance")}</h1><small>{t("Shape the visual system without changing dashboard content")}</small></span>
+        <span className="admin-appearance-workspace__state"><StatusPill state={dirty ? "warning" : "success"}>{dirty ? t("Unsaved preview") : t("Saved")}</StatusPill></span>
         <div className="admin-appearance-workspace__actions">
-          <Button onClick={resetPreset} disabled={busy}><RotateCcw size={16} /> Reset preset</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={busy || !dirty}><Save size={16} /> {busy ? "Saving…" : "Save appearance"}</Button>
+          <Button onClick={resetPreset} disabled={busy}><RotateCcw size={16} /> {t("Reset preset")}</Button>
+          <Button variant="primary" onClick={() => void save()} disabled={busy || !dirty}><Save size={16} /> {busy ? t("Saving…") : t("Save appearance")}</Button>
         </div>
       </header>
 
@@ -181,11 +184,11 @@ export function AppearanceTab({ data, onCommit }: AppearanceTabProps) {
       <div className="admin-appearance-workspace__body">
         <section className="admin-appearance-preview-pane" aria-labelledby="appearance-preview-title">
           <header>
-            <span><strong id="appearance-preview-title">Live dashboard preview</strong><small>Your current services and widgets · visual changes are not published until saved</small></span>
-            <div className="admin-appearance-viewports" role="radiogroup" aria-label="Dashboard preview size">
+            <span><strong id="appearance-preview-title">{t("Live dashboard preview")}</strong><small>{t("Your current services and widgets · visual changes are not published until saved")}</small></span>
+            <div className="admin-appearance-viewports" role="radiogroup" aria-label={t("Dashboard preview size")}>
               {PREVIEW_MODES.map((option) => (
                 <button key={option.id} type="button" role="radio" aria-checked={previewMode === option.id} onClick={() => setPreviewMode(option.id)}>
-                  <Monitor size={15} /><span>{option.label}</span>
+                  <Monitor size={15} /><span>{t(option.label)}</span>
                 </button>
               ))}
             </div>
@@ -193,16 +196,16 @@ export function AppearanceTab({ data, onCommit }: AppearanceTabProps) {
           <AppearancePreview data={data} settings={draft} mode={previewMode} />
         </section>
 
-        <aside className="admin-appearance-inspector" aria-label="Appearance settings">
-          <nav className="admin-appearance-inspector__tabs" aria-label="Appearance sections">
-            {INSPECTOR_SECTIONS.map((item) => <button key={item.id} type="button" className={section === item.id ? "is-active" : ""} onClick={() => setSection(item.id)}>{item.label}</button>)}
+        <aside className="admin-appearance-inspector" aria-label={t("Appearance settings")}>
+          <nav className="admin-appearance-inspector__tabs" aria-label={t("Appearance sections")}>
+            {INSPECTOR_SECTIONS.map((item) => <button key={item.id} type="button" className={section === item.id ? "is-active" : ""} onClick={() => setSection(item.id)}>{t(item.label)}</button>)}
           </nav>
 
           <div className="admin-appearance-inspector__content">
             {section === "theme" ? (
               <>
                 <section className="admin-appearance-section">
-                  <header><strong>Preset</strong><small>Choose a visual starting point for your dashboard.</small></header>
+                  <header><strong>{t("Preset")}</strong><small>{t("Choose a visual starting point for your dashboard.")}</small></header>
                   <div className="admin-appearance-presets">
                     {APPEARANCE_PRESET_IDS.map((id) => {
                       const definition = APPEARANCE_PRESETS[id];
@@ -229,32 +232,32 @@ export function AppearanceTab({ data, onCommit }: AppearanceTabProps) {
                 </section>
 
                 <section className="admin-appearance-section">
-                  <header><strong>Background</strong><small>Customize the dashboard image and readability overlay.</small></header>
+                  <header><strong>{t("Background")}</strong><small>{t("Customize the dashboard image and readability overlay.")}</small></header>
                   <div className="admin-appearance-background">
                     <span style={{ backgroundImage: `linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.2)), url(${JSON.stringify(draft.backgroundUrl || "/assets/dashcenter-forest.png")})` }} />
                     <span><strong>{backgroundName(draft.backgroundUrl)}</strong><small>{draft.backgroundUrl || "/assets/dashcenter-forest.png"}</small></span>
                     <input ref={fileRef} className="admin-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={uploadBackground} />
-                    <Button onClick={() => fileRef.current?.click()} disabled={uploading}><Upload size={15} /> {uploading ? "Uploading…" : "Change image"}</Button>
+                    <Button onClick={() => fileRef.current?.click()} disabled={uploading}><Upload size={15} /> {uploading ? t("Uploading…") : t("Change image")}</Button>
                   </div>
-                  <Field label="Background URL" value={draft.backgroundUrl} onChange={(event) => setDraft((current) => ({ ...current, backgroundUrl: event.target.value }))} placeholder="/assets/dashcenter-forest.png" />
+                  <Field label={t("Background URL")} value={draft.backgroundUrl} onChange={(event) => setDraft((current) => ({ ...current, backgroundUrl: event.target.value }))} placeholder="/assets/dashcenter-forest.png" />
                   {uploadMessage ? <small className="admin-appearance-upload-message">{uploadMessage}</small> : null}
                   <label className="ui-range-field">
-                    <span><strong>Overlay strength</strong><output>{Math.round(draft.appearance.surfaces.overlayOpacity * 100)}%</output></span>
+                    <span><strong>{t("Overlay strength")}</strong><output>{Math.round(draft.appearance.surfaces.overlayOpacity * 100)}%</output></span>
                     <input type="range" min="0" max="0.9" step="0.01" value={draft.appearance.surfaces.overlayOpacity} onChange={(event) => updateAppearance((appearance) => { appearance.surfaces.overlayOpacity = Number(event.target.value); })} />
                   </label>
                 </section>
 
                 <section className="admin-appearance-section">
-                  <header><strong>Semantic colors</strong><small>Customize roles shared by every dashboard component.</small></header>
+                  <header><strong>{t("Semantic colors")}</strong><small>{t("Customize roles shared by every dashboard component.")}</small></header>
                   <ColorFields fields={CORE_COLOR_FIELDS} appearance={draft.appearance} onChange={updateColor} />
-                  <details className="admin-appearance-advanced-colors"><summary>Advanced semantic colors</summary><ColorFields fields={ADVANCED_COLOR_FIELDS} appearance={draft.appearance} onChange={updateColor} /></details>
+                  <details className="admin-appearance-advanced-colors"><summary>{t("Advanced semantic colors")}</summary><ColorFields fields={ADVANCED_COLOR_FIELDS} appearance={draft.appearance} onChange={updateColor} /></details>
                 </section>
 
                 <section className="admin-appearance-section">
-                  <header><strong>Contrast</strong><small>Choose the overall visual emphasis without per-component overrides.</small></header>
+                  <header><strong>{t("Contrast")}</strong><small>{t("Choose the overall visual emphasis without per-component overrides.")}</small></header>
                   <div className="admin-appearance-choice-grid">
-                    <button type="button" aria-pressed={!softContrast} onClick={() => setContrast("comfortable")}><i /><span><strong>Comfortable</strong><small>Balanced weight and borders.</small></span></button>
-                    <button type="button" aria-pressed={softContrast} onClick={() => setContrast("soft")}><i /><span><strong>Soft</strong><small>Quieter text and borders.</small></span></button>
+                    <button type="button" aria-pressed={!softContrast} onClick={() => setContrast("comfortable")}><i /><span><strong>{t("Comfortable")}</strong><small>{t("Balanced weight and borders.")}</small></span></button>
+                    <button type="button" aria-pressed={softContrast} onClick={() => setContrast("soft")}><i /><span><strong>{t("Soft")}</strong><small>{t("Quieter text and borders.")}</small></span></button>
                   </div>
                 </section>
               </>
@@ -262,60 +265,60 @@ export function AppearanceTab({ data, onCommit }: AppearanceTabProps) {
 
             {section === "typography" ? (
               <section className="admin-appearance-section">
-                <header><strong>Typography</strong><small>Use one shared family, scale, weight and number style.</small></header>
+                <header><strong>{t("Typography")}</strong><small>{t("Use one shared family, scale, weight and number style.")}</small></header>
                 <div className="admin-appearance-form">
-                  <SelectField label="UI family" value={draft.appearance.typography.family} onChange={() => undefined} disabled><option value="system">System UI</option></SelectField>
-                  <SelectField label="Type scale" value={draft.appearance.typography.scale} onChange={(scale) => updateAppearance((appearance) => { appearance.typography.scale = scale as DashboardAppearance["typography"]["scale"]; })}><option value="compact">Compact</option><option value="default">Default</option><option value="large">Large</option></SelectField>
-                  <SelectField label="Text weight" value={draft.appearance.typography.weight} onChange={(weight) => updateAppearance((appearance) => { appearance.typography.weight = weight as DashboardAppearance["typography"]["weight"]; })}><option value="regular">Regular</option><option value="balanced">Balanced</option><option value="strong">Strong</option></SelectField>
-                  <SelectField label="Metric numbers" value={draft.appearance.typography.numbers} onChange={(numbers) => updateAppearance((appearance) => { appearance.typography.numbers = numbers as DashboardAppearance["typography"]["numbers"]; })}><option value="tabular">Tabular</option><option value="proportional">Proportional</option></SelectField>
-                  <p className="admin-appearance-note"><Palette size={15} /> Typography tokens apply to the dashboard preview and published dashboard together.</p>
+                  <SelectField label={t("UI family")} value={draft.appearance.typography.family} onChange={() => undefined} disabled><option value="system">{t("System UI")}</option></SelectField>
+                  <SelectField label={t("Type scale")} value={draft.appearance.typography.scale} onChange={(scale) => updateAppearance((appearance) => { appearance.typography.scale = scale as DashboardAppearance["typography"]["scale"]; })}><option value="compact">{t("Compact")}</option><option value="default">{t("Default")}</option><option value="large">{t("Large")}</option></SelectField>
+                  <SelectField label={t("Text weight")} value={draft.appearance.typography.weight} onChange={(weight) => updateAppearance((appearance) => { appearance.typography.weight = weight as DashboardAppearance["typography"]["weight"]; })}><option value="regular">{t("Regular")}</option><option value="balanced">{t("Balanced")}</option><option value="strong">{t("Strong")}</option></SelectField>
+                  <SelectField label={t("Metric numbers")} value={draft.appearance.typography.numbers} onChange={(numbers) => updateAppearance((appearance) => { appearance.typography.numbers = numbers as DashboardAppearance["typography"]["numbers"]; })}><option value="tabular">{t("Tabular")}</option><option value="proportional">{t("Proportional")}</option></SelectField>
+                  <p className="admin-appearance-note"><Palette size={15} /> {t("Typography tokens apply to the dashboard preview and published dashboard together.")}</p>
                 </div>
               </section>
             ) : null}
 
             {section === "surfaces" ? (
               <section className="admin-appearance-section">
-                <header><strong>Surfaces</strong><small>Control readability, depth and shared shape.</small></header>
+                <header><strong>{t("Surfaces")}</strong><small>{t("Control readability, depth and shared shape.")}</small></header>
                 <div className="admin-appearance-form">
-                  <label className="ui-range-field"><span><strong>Panel opacity</strong><output>{Math.round(draft.appearance.surfaces.glassOpacity * 100)}%</output></span><input type="range" min="0.15" max="0.95" step="0.01" value={draft.appearance.surfaces.glassOpacity} onChange={(event) => updateAppearance((appearance) => { appearance.surfaces.glassOpacity = Number(event.target.value); })} /></label>
-                  <label className="ui-range-field"><span><strong>Background blur</strong><output>{draft.appearance.surfaces.blur}px</output></span><input type="range" min="0" max="30" step="1" value={draft.appearance.surfaces.blur} onChange={(event) => updateAppearance((appearance) => { appearance.surfaces.blur = Number(event.target.value); })} /></label>
-                  <SelectField label="Border strength" value={draft.appearance.surfaces.borderStrength} onChange={(borderStrength) => updateAppearance((appearance) => { appearance.surfaces.borderStrength = borderStrength as DashboardAppearance["surfaces"]["borderStrength"]; })}><option value="subtle">Subtle</option><option value="balanced">Balanced</option><option value="strong">Strong</option></SelectField>
-                  <SelectField label="Corner radius" value={draft.appearance.surfaces.radius} onChange={(radius) => updateAppearance((appearance) => { appearance.surfaces.radius = radius as DashboardAppearance["surfaces"]["radius"]; })}><option value="compact">Compact</option><option value="balanced">Balanced</option><option value="rounded">Rounded</option></SelectField>
-                  <SelectField label="Shadow" value={draft.appearance.surfaces.shadow} onChange={(shadow) => updateAppearance((appearance) => { appearance.surfaces.shadow = shadow as DashboardAppearance["surfaces"]["shadow"]; })}><option value="flat">Flat</option><option value="soft">Soft</option><option value="lifted">Lifted</option></SelectField>
-                  <SelectField label="Dashboard density" value={draft.appearance.surfaces.density} onChange={(density) => updateAppearance((appearance) => { appearance.surfaces.density = density as DashboardAppearance["surfaces"]["density"]; })}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></SelectField>
+                  <label className="ui-range-field"><span><strong>{t("Panel opacity")}</strong><output>{Math.round(draft.appearance.surfaces.glassOpacity * 100)}%</output></span><input type="range" min="0.15" max="0.95" step="0.01" value={draft.appearance.surfaces.glassOpacity} onChange={(event) => updateAppearance((appearance) => { appearance.surfaces.glassOpacity = Number(event.target.value); })} /></label>
+                  <label className="ui-range-field"><span><strong>{t("Background blur")}</strong><output>{draft.appearance.surfaces.blur}px</output></span><input type="range" min="0" max="30" step="1" value={draft.appearance.surfaces.blur} onChange={(event) => updateAppearance((appearance) => { appearance.surfaces.blur = Number(event.target.value); })} /></label>
+                  <SelectField label={t("Border strength")} value={draft.appearance.surfaces.borderStrength} onChange={(borderStrength) => updateAppearance((appearance) => { appearance.surfaces.borderStrength = borderStrength as DashboardAppearance["surfaces"]["borderStrength"]; })}><option value="subtle">{t("Subtle")}</option><option value="balanced">{t("Balanced")}</option><option value="strong">{t("Strong")}</option></SelectField>
+                  <SelectField label={t("Corner radius")} value={draft.appearance.surfaces.radius} onChange={(radius) => updateAppearance((appearance) => { appearance.surfaces.radius = radius as DashboardAppearance["surfaces"]["radius"]; })}><option value="compact">{t("Compact")}</option><option value="balanced">{t("Balanced")}</option><option value="rounded">{t("Rounded")}</option></SelectField>
+                  <SelectField label={t("Shadow")} value={draft.appearance.surfaces.shadow} onChange={(shadow) => updateAppearance((appearance) => { appearance.surfaces.shadow = shadow as DashboardAppearance["surfaces"]["shadow"]; })}><option value="flat">{t("Flat")}</option><option value="soft">{t("Soft")}</option><option value="lifted">{t("Lifted")}</option></SelectField>
+                  <SelectField label={t("Dashboard density")} value={draft.appearance.surfaces.density} onChange={(density) => updateAppearance((appearance) => { appearance.surfaces.density = density as DashboardAppearance["surfaces"]["density"]; })}><option value="comfortable">{t("Comfortable")}</option><option value="compact">{t("Compact")}</option></SelectField>
                 </div>
               </section>
             ) : null}
 
             {section === "icons" ? (
               <section className="admin-appearance-section">
-                <header><strong>Icons</strong><small>Set one consistent treatment for service and group icons.</small></header>
+                <header><strong>{t("Icons")}</strong><small>{t("Set one consistent treatment for service and group icons.")}</small></header>
                 <div className="admin-appearance-form">
-                  <SelectField label="Treatment" value={draft.appearance.icons.treatment} onChange={(treatment) => updateAppearance((appearance) => { appearance.icons.treatment = treatment as DashboardAppearance["icons"]["treatment"]; })}><option value="original">Original</option><option value="monochrome">Monochrome</option></SelectField>
-                  <SelectField label="Icon size" value={draft.appearance.icons.size} onChange={(size) => updateAppearance((appearance) => { appearance.icons.size = size as DashboardAppearance["icons"]["size"]; })}><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></SelectField>
-                  <SelectField label="Frame shape" value={draft.appearance.icons.frameShape} onChange={(frameShape) => updateAppearance((appearance) => { appearance.icons.frameShape = frameShape as DashboardAppearance["icons"]["frameShape"]; })}><option value="square">Square</option><option value="rounded">Rounded</option><option value="circle">Circle</option></SelectField>
-                  <SelectField label="Frame style" value={draft.appearance.icons.frameStyle} onChange={(frameStyle) => updateAppearance((appearance) => { appearance.icons.frameStyle = frameStyle as DashboardAppearance["icons"]["frameStyle"]; })}><option value="none">None</option><option value="subtle">Subtle</option><option value="filled">Filled</option></SelectField>
-                  <p className="admin-appearance-note"><Image size={15} /> Brand icons stay in their original style unless monochrome treatment is selected.</p>
+                  <SelectField label={t("Treatment")} value={draft.appearance.icons.treatment} onChange={(treatment) => updateAppearance((appearance) => { appearance.icons.treatment = treatment as DashboardAppearance["icons"]["treatment"]; })}><option value="original">{t("Original")}</option><option value="monochrome">{t("Monochrome")}</option></SelectField>
+                  <SelectField label={t("Icon size")} value={draft.appearance.icons.size} onChange={(size) => updateAppearance((appearance) => { appearance.icons.size = size as DashboardAppearance["icons"]["size"]; })}><option value="small">{t("Small")}</option><option value="medium">{t("Medium")}</option><option value="large">{t("Large")}</option></SelectField>
+                  <SelectField label={t("Frame shape")} value={draft.appearance.icons.frameShape} onChange={(frameShape) => updateAppearance((appearance) => { appearance.icons.frameShape = frameShape as DashboardAppearance["icons"]["frameShape"]; })}><option value="square">{t("Square")}</option><option value="rounded">{t("Rounded")}</option><option value="circle">{t("Circle")}</option></SelectField>
+                  <SelectField label={t("Frame style")} value={draft.appearance.icons.frameStyle} onChange={(frameStyle) => updateAppearance((appearance) => { appearance.icons.frameStyle = frameStyle as DashboardAppearance["icons"]["frameStyle"]; })}><option value="none">{t("None")}</option><option value="subtle">{t("Subtle")}</option><option value="filled">{t("Filled")}</option></SelectField>
+                  <p className="admin-appearance-note"><Image size={15} /> {t("Brand icons stay in their original style unless monochrome treatment is selected.")}</p>
                 </div>
               </section>
             ) : null}
 
             {section === "motion" ? (
               <section className="admin-appearance-section">
-                <header><strong>Motion</strong><small>Choose the dashboard transition level.</small></header>
+                <header><strong>{t("Motion")}</strong><small>{t("Choose the dashboard transition level.")}</small></header>
                 <div className="admin-appearance-choice-grid admin-appearance-choice-grid--motion">
                   {(["full", "reduced", "minimal"] as const).map((level) => (
                     <button key={level} type="button" aria-pressed={draft.appearance.motion.level === level} onClick={() => updateAppearance((appearance) => { appearance.motion.level = level; })}>
-                      <i /><span><strong>{level[0].toUpperCase() + level.slice(1)}</strong><small>{level === "full" ? "Complete interface feedback." : level === "reduced" ? "Shorter, quieter transitions." : "Essential state changes only."}</small></span>
+                      <i /><span><strong>{level[0].toUpperCase() + level.slice(1)}</strong><small>{level === "full" ? t("Complete interface feedback.") : level === "reduced" ? t("Shorter, quieter transitions.") : t("Essential state changes only.")}</small></span>
                     </button>
                   ))}
                 </div>
-                <p className="admin-appearance-note"><Sparkles size={15} /> The operating-system reduced-motion preference always takes priority.</p>
+                <p className="admin-appearance-note"><Sparkles size={15} /> {t("The operating-system reduced-motion preference always takes priority.")}</p>
               </section>
             ) : null}
           </div>
 
-          <footer className="admin-appearance-inspector__footer"><span><i /> Changes are previewed instantly.</span><small>Model v{draft.appearance.version}{draft.appearance.preset === "custom" ? " · Custom" : ` · ${APPEARANCE_PRESETS[draft.appearance.preset].label}`}</small></footer>
+          <footer className="admin-appearance-inspector__footer"><span><i /> {t("Changes are previewed instantly.")}</span><small>Model v{draft.appearance.version}{draft.appearance.preset === "custom" ? " · Custom" : ` · ${APPEARANCE_PRESETS[draft.appearance.preset].label}`}</small></footer>
         </aside>
       </div>
     </section>

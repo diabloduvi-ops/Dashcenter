@@ -59,7 +59,7 @@ test("dashboard header reads widget state without duplicate settings toggles", (
   assert.match(dashboardSource, /includeContainers/);
   assert.match(dashboardSource, /payload\?\.memory\.usedPercent/);
   assert.match(dashboardSource, /payload\.disk\.usedPercent/);
-  assert.match(dashboardSource, /aria-label="Dashboard settings"/);
+  assert.match(dashboardSource, /aria-label=\{t\("Dashboard settings"\)\}/);
   assert.doesNotMatch(dashboardSource, /aria-label="More dashboard actions"/);
   assert.doesNotMatch(dashboardSource, /Toggle appearance/);
   assert.doesNotMatch(dashboardSource, /theme-light/);
@@ -282,7 +282,7 @@ test("Nginx Proxy Manager is configured on a service and renders host health met
 });
 
 test("Steam wishlist deals are configured on a service and render polished deal cards", () => {
-  assert.match(servicesSource, /<option value="steam-wishlist">Steam wishlist deals<\/option>/);
+  assert.match(servicesSource, /<option value="steam-wishlist">\{t\("Steam wishlist deals"\)\}<\/option>/);
   assert.match(servicesSource, /SteamID64 or profile URL/);
   assert.match(servicesSource, /Minimum discount/);
   assert.match(servicesSource, /Public wishlist · no API key required/);

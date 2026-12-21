@@ -125,6 +125,7 @@ export interface DashboardData {
 }
 
 export interface AuthState {
+  language?: string;
   needsSetup: boolean;
   authenticated: boolean;
   requireSignIn?: boolean;

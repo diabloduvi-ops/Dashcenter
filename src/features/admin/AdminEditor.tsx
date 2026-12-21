@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import { useCallback, useState } from "react";
 import {
   ArchiveRestore,
@@ -55,6 +56,7 @@ interface ToastState {
 }
 
 export function AdminEditor({ data, auth, onDataChange, onRefresh, onExit }: AdminEditorProps) {
+  const t = useTranslation();
   const [tab, setTab] = useState<AdminTab>("dashboard");
   const [saveState, setSaveState] = useState<"idle" | "busy" | "success" | "error">("idle");
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -82,7 +84,7 @@ export function AdminEditor({ data, auth, onDataChange, onRefresh, onExit }: Adm
     } catch (requestError) {
       onDataChange(previous);
       setSaveState("error");
-      notify(requestError instanceof Error ? requestError.message : "Could not save changes.", "error");
+      notify(requestError instanceof Error ? requestError.message : t("Could not save changes."), "error");
       return false;
     }
   }, [data, notify, onDataChange]);
@@ -95,9 +97,9 @@ export function AdminEditor({ data, auth, onDataChange, onRefresh, onExit }: Adm
     setRefreshing(true);
     try {
       await onRefresh();
-      notify("Dashboard refreshed");
+      notify(t("Dashboard refreshed"));
     } catch (requestError) {
-      notify(requestError instanceof Error ? requestError.message : "Could not refresh dashboard.", "error");
+      notify(requestError instanceof Error ? requestError.message : t("Could not refresh dashboard."), "error");
     } finally {
       setRefreshing(false);
     }
@@ -112,18 +114,18 @@ export function AdminEditor({ data, auth, onDataChange, onRefresh, onExit }: Adm
   return (
     <main className="admin-shell">
       <aside className="admin-sidebar">
-        <button className="admin-logo" onClick={() => setTab("dashboard")} aria-label="Dashcenter editor home">
+        <button className="admin-logo" onClick={() => setTab("dashboard")} aria-label={t("Dashcenter editor home")}>
           <DashcenterMark className="admin-brand-mark" size={38} />
           <span><strong>Dashcenter</strong><small>Dashboard {DASHCENTER_RELEASE}</small></span>
         </button>
-        <nav className="admin-nav" aria-label="Editor sections">
-          <small className="admin-nav__label">Workspace</small>
+        <nav className="admin-nav" aria-label={t("Editor sections")}>
+          <small className="admin-nav__label">{t("Workspace")}</small>
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <button key={item.id} className={tab === item.id ? "admin-nav__active" : ""} onClick={() => setTab(item.id)}>
                 <Icon size={17} />
-                <span>{item.label}</span>
+                <span>{t(item.label)}</span>
                 {item.id === "connections" && data.connections.length ? <i>{data.connections.length}</i> : null}
               </button>
             );
@@ -132,29 +134,29 @@ export function AdminEditor({ data, auth, onDataChange, onRefresh, onExit }: Adm
         <div className="admin-sidebar__footer">
           <div className="admin-user-mini">
             <span>{(auth.displayName || auth.username || "A").slice(0, 1).toUpperCase()}</span>
-            <span><strong>{auth.displayName || auth.username || "Admin"}</strong><small>Administrator</small></span>
+            <span><strong>{auth.displayName || auth.username || "Admin"}</strong><small>{t("Administrator")}</small></span>
           </div>
-          <button onClick={onExit}><ChevronLeft size={15} /> Back to dashboard</button>
+          <button onClick={onExit}><ChevronLeft size={15} /> {t("Back to dashboard")}</button>
         </div>
       </aside>
 
       <section className="admin-workspace">
         {tab === "services" ? (
           <header className="admin-topbar">
-            <span className="admin-topbar__title"><active.icon size={18} /><h1>{active.label}</h1><small>Dashboard editor</small></span>
+            <span className="admin-topbar__title"><active.icon size={18} /><h1>{t(active.label)}</h1><small>{t("Dashboard editor")}</small></span>
             <div className="admin-topbar__actions">
-              <StatusPill state={saveState}>{saveState === "busy" ? "Saving…" : saveState === "error" ? "Save failed" : saveState === "success" ? "Saved" : "Autosaved"}</StatusPill>
-              <button className="ui-icon-button" onClick={refresh} disabled={refreshing} aria-label="Refresh dashboard" title="Refresh dashboard"><RefreshCw size={16} className={refreshing ? "ui-spin" : ""} /></button>
-              <button className="ui-button ui-button--secondary" onClick={onExit}><Eye size={16} /> Preview</button>
-              <button className="ui-button ui-button--primary" onClick={onExit}><Check size={16} /> Done</button>
+              <StatusPill state={saveState}>{saveState === "busy" ? t("Saving…") : saveState === "error" ? t("Save failed") : saveState === "success" ? t("Saved") : t("Autosaved")}</StatusPill>
+              <button className="ui-icon-button" onClick={refresh} disabled={refreshing} aria-label={t("Refresh dashboard")} title={t("Refresh dashboard")}><RefreshCw size={16} className={refreshing ? "ui-spin" : ""} /></button>
+              <button className="ui-button ui-button--secondary" onClick={onExit}><Eye size={16} /> {t("Preview")}</button>
+              <button className="ui-button ui-button--primary" onClick={onExit}><Check size={16} /> {t("Done")}</button>
             </div>
           </header>
         ) : null}
 
-        <nav className="admin-mobile-nav" aria-label="Editor sections">
+        <nav className="admin-mobile-nav" aria-label={t("Editor sections")}>
           {navItems.map((item) => {
             const Icon = item.icon;
-            return <button key={item.id} className={tab === item.id ? "admin-mobile-nav__active" : ""} onClick={() => setTab(item.id)}><Icon size={16} /><span>{item.label}</span></button>;
+            return <button key={item.id} className={tab === item.id ? "admin-mobile-nav__active" : ""} onClick={() => setTab(item.id)}><Icon size={16} /><span>{t(item.label)}</span></button>;
           })}
         </nav>
 
@@ -181,7 +183,7 @@ export function AdminEditor({ data, auth, onDataChange, onRefresh, onExit }: Adm
         <div className={`admin-toast admin-toast--${toast.kind}`} role="status">
           {toast.kind === "success" ? <Check size={16} /> : <X size={16} />}
           <span>{toast.message}</span>
-          <button onClick={() => setToast(null)} aria-label="Dismiss"><X size={14} /></button>
+          <button onClick={() => setToast(null)} aria-label={t("Dismiss")}><X size={14} /></button>
         </div>
       ) : null}
     </main>
