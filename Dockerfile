@@ -15,7 +15,7 @@ COPY public ./public
 RUN pnpm build
 
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
-ARG DASHCENTER_VERSION=1.4.0
+ARG DASHCENTER_VERSION=1.5.0
 ARG DASHCENTER_REVISION=unknown
 
 LABEL org.opencontainers.image.source="https://github.com/diabloduvi-ops/Dashcenter" \

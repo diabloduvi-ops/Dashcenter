@@ -4,7 +4,7 @@
 
 # Dashcenter
 
-**Current release: v1.4.0**
+**Current release: v1.5.0**
 
 Dashcenter is a self-hosted start page and service dashboard managed from the browser. It combines links, service status, Docker metadata, native service integrations and flexible widgets in one responsive board without requiring users to maintain YAML for everyday changes.
 
@@ -44,6 +44,16 @@ Only administrators manage headers. Values stay in the server credential table, 
 Open **Settings → Dashboard → Interface language** and save changes. Choose English, Slovenčina, Čeština or Deutsch. The setting is shared by the installation, including the sign-in screen. Existing regional locale codes keep their date formatting. An unsupported interface language falls back to English.
 
 Service names, saved labels and external content remain unchanged. Some diagnostics and advanced help are still in English. Translations live in `src/i18n/messages.ts`. Add an English key and a Slovak, Czech and German translation, then use `useTranslation()` in the component. Keep user data outside translation keys.
+
+## Quick start
+
+Choose a starter board during setup or open **Settings → Dashboard → Starter boards**. Personal, Homelab, Media and Gaming add groups, dashboard cards, search and a clock. On an existing board, additions stay in the draft until you save. Undo or reset the draft to cancel. Matching link addresses, preset feeds and existing search or clock widgets are skipped. Existing content is preserved.
+
+New feed cards and Epic Games offers load once the board is saved. Local links ending in `.home.arpa` are examples. Replace them with your own addresses. Starter groups containing local links require sign-in and no automatic service checks are enabled. Choose **Simple mode** to hide advanced colors and precise grid controls in this browser.
+
+Under **Services → Add service**, pick a service from the catalog and edit the suggested URL, icon and description. The Epic Games template uses the built-in free games plugin with the default store country SK. You can change the country before saving.
+
+Under **Widgets → RSS & releases**, pick Steam News, PC Gamer, GamingOnLinux, The Verge or GitHub releases. Enter a public GitHub project as `owner/repository`. Choose your own feeds again to resume saved sources. Preset identifiers and public project names are included in configuration backups. Private feed URLs stay in the existing credential store. The server requests feeds from the selected provider. Browsers may request article images when enabled.
 
 ## Service monitoring
 
@@ -98,7 +108,7 @@ For source development, use Node.js 24 or newer and pnpm 11.
 
 ## Docker Compose with published images
 
-The [GHCR Compose file](compose.ghcr.yml) runs the published Dashcenter and restricted Docker metadata gateway images. For controlled upgrades, pin both images to the same reviewed version. The download uses **latest** by default. In **compose.yml**, replace both `:latest` tags with `:1.4.0` before starting the stack. For immutable references, use each image's own verified digest (`image@sha256:…`).
+The [GHCR Compose file](compose.ghcr.yml) runs the published Dashcenter and restricted Docker metadata gateway images. For controlled upgrades, pin both images to the same reviewed version. The download uses **latest** by default. In **compose.yml**, replace both `:latest` tags with `:1.5.0` before starting the stack. For immutable references, use each image's own verified digest (`image@sha256:…`).
 
 ~~~bash
 curl -fsSLo compose.yml https://raw.githubusercontent.com/diabloduvi-ops/Dashcenter/main/compose.ghcr.yml
@@ -135,7 +145,7 @@ name: dashcenter
 
 services:
   dashboard:
-    image: ghcr.io/diabloduvi-ops/dashcenter:1.4.0
+    image: ghcr.io/diabloduvi-ops/dashcenter:1.5.0
     pull_policy: always
     container_name: dashcenter
     restart: unless-stopped
@@ -167,7 +177,7 @@ services:
       start_period: 15s
 
   dockerproxy:
-    image: ghcr.io/diabloduvi-ops/dashcenter-docker-proxy:1.4.0
+    image: ghcr.io/diabloduvi-ops/dashcenter-docker-proxy:1.5.0
     pull_policy: always
     container_name: dashcenter-docker-proxy
     restart: unless-stopped
@@ -230,7 +240,7 @@ docker run -d \
   -e TRUST_PROXY=false \
   -e SESSION_COOKIE_SECURE=false \
   -v dashcenter_data:/data \
-  ghcr.io/diabloduvi-ops/dashcenter:1.4.0
+  ghcr.io/diabloduvi-ops/dashcenter:1.5.0
 ~~~
 
 Adapt the cookie and proxy settings before exposing the container through HTTPS. Docker-backed service status and discovery require a reachable Docker API connection; every other feature remains usable.
@@ -411,7 +421,7 @@ Dashcenter follows semantic versioning:
 - **MINOR** for completed backward-compatible capabilities
 - **PATCH** for fixes and small compatibility or deployment corrections
 
-Every release synchronizes the application, health API, README and changelog. The [image publishing workflow](.github/workflows/publish-images.yml) gives both GHCR images a version tag such as **1.4.0** and the moving **latest** tag. Container builds accept **DASHCENTER_REVISION** and record it in the OCI **org.opencontainers.image.revision** label.
+Every release synchronizes the application, health API, README and changelog. The [image publishing workflow](.github/workflows/publish-images.yml) gives both GHCR images a version tag such as **1.5.0** and the moving **latest** tag. Container builds accept **DASHCENTER_REVISION** and record it in the OCI **org.opencontainers.image.revision** label.
 
 ## Licence and provenance
 

@@ -46,6 +46,7 @@ import { epicGamesConfigSchema, fetchEpicGamesPlugin } from "./epic-games.js";
 import { fetchSteamWishlistPlugin, normalizeSteamId, testSteamWishlistConnection } from "./steam-wishlist.js";
 import { fetchSystemResources, selectSystemResourceDockerConnection } from "./system-resources.js";
 import { fetchUptimeKumaPlugin, testUptimeKumaConnection } from "./uptime-kuma.js";
+import { presetSource } from "../shared/feed-presets.js";
 import { interfaceLanguage } from "../shared/ui-language.js";
 import { apiEndpoint } from "../shared/custom-api.js";
 import { encodeHeaders, headerUpdate, resolveHeaders, storedHeaders } from "./api-headers.js";
@@ -586,7 +587,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     try {
       const state = auth.setup(body.username, body.displayName, body.password, reply);
       if (body.starter && readDashboard(database).revision === 1) {
-        replaceDashboard(database, createStarterDashboard(body.starter), `${body.starter === "empty" ? "Empty" : "Demo"} starter dashboard`);
+        replaceDashboard(database, createStarterDashboard(body.starter), `${body.starter[0].toUpperCase() + body.starter.slice(1)} starter dashboard`);
         database.prepare("DELETE FROM revisions WHERE label = 'Initial dashboard'").run();
       }
       return state;
@@ -1370,7 +1371,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     const body = feedReaderTestSchema.parse(request.body);
     const stored = getWidgetCredentials(database, id);
     const sources = body.credentials.clearFeedUrl ? [] : storedFeedSources(stored?.password ?? "");
-    const testSources = body.credentials.feedUrl?.trim()
+    const preset = presetSource(body.config);
+    if (body.config.feedPreset !== undefined && !preset) return reply.code(400).send({ error: "Invalid feed preset" });
+    const testSources = preset ? [preset] : body.credentials.feedUrl?.trim()
       ? [{ id: "test", name: "", url: body.credentials.feedUrl }]
       : body.credentials.add
         ? [{ id: "test", name: body.credentials.add.name, url: body.credentials.add.feedUrl }]
@@ -1390,10 +1393,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     if (!widget || widget.type !== "feed-reader" || !widget.enabled) {
       return reply.code(404).send({ error: "Enabled feed reader widget not found" });
     }
-    const credentials = getWidgetCredentials(database, id);
-    if (!credentials?.password) return reply.code(409).send({ error: "Feed URL is not configured" });
+    const preset = presetSource(widget.config);
+    if (widget.config.feedPreset !== undefined && !preset) return reply.code(409).send({ error: "Invalid feed preset" });
+    const sources = preset ? [preset] : storedFeedSources(getWidgetCredentials(database, id)?.password ?? "");
+    if (!sources.length) return reply.code(409).send({ error: "Feed URL is not configured" });
     try {
-      return await fetchFeedReader(id, widget.config, { sources: storedFeedSources(credentials.password) });
+      return await fetchFeedReader(id, widget.config, { sources });
     } catch (error) {
       return reply.code(502).send({
         error: error instanceof Error ? error.message : "Feed request failed",

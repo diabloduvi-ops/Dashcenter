@@ -58,6 +58,15 @@ interface ToastState {
 export function AdminEditor({ data, auth, onDataChange, onRefresh, onExit }: AdminEditorProps) {
   const t = useTranslation();
   const [tab, setTab] = useState<AdminTab>("dashboard");
+  const [simple, setSimple] = useState(() => {
+    try { return localStorage.getItem("dashcenter.simpleEditor") === "1"; }
+    catch { return false; }
+  });
+  function toggleSimple(enabled: boolean) {
+    setSimple(enabled);
+    try { localStorage.setItem("dashcenter.simpleEditor", enabled ? "1" : "0"); }
+    catch { /* The preference still works for this session. */ }
+  }
   const [saveState, setSaveState] = useState<"idle" | "busy" | "success" | "error">("idle");
   const [toast, setToast] = useState<ToastState | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -112,7 +121,7 @@ export function AdminEditor({ data, auth, onDataChange, onRefresh, onExit }: Adm
   const active = navItems.find((item) => item.id === tab) ?? navItems[0];
 
   return (
-    <main className="admin-shell">
+    <main className="admin-shell" data-simple={simple}>
       <aside className="admin-sidebar">
         <button className="admin-logo" onClick={() => setTab("dashboard")} aria-label={t("Dashcenter editor home")}>
           <DashcenterMark className="admin-brand-mark" size={38} />
@@ -163,6 +172,8 @@ export function AdminEditor({ data, auth, onDataChange, onRefresh, onExit }: Adm
         <div className={`admin-content admin-content--${tab}`}>
           {tab === "dashboard" ? (
             <DashboardTab
+              simple={simple}
+              onSimpleChange={toggleSimple}
               data={data}
               onCommit={commit}
               onClose={onExit}

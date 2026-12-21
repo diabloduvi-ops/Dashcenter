@@ -4,6 +4,12 @@ All notable Dashcenter changes are recorded here. The project follows [Semantic 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-21
+
+### Added
+
+- Quick-start templates for Personal, Homelab, Media and Gaming dashboards, a service catalog, public feed presets and an optional simple editor mode.
+
 ## [1.4.0] - 2026-12-21
 
 ### Added
